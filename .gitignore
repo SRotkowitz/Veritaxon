@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment secrets
+.env
+.env.*
+
+# Confidential case data
+data/*
+!data/.gitkeep
+
+# Local AI models
+models/
+*.gguf
+
+# System files
+.DS_Store
+
+# IDE
+.vscode/
