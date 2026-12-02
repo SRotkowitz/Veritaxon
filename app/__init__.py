@@ -1,0 +1,1 @@
+"""Veritaxon application package."""

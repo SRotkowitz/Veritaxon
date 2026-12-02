@@ -21,3 +21,6 @@ models/
 
 # IDE
 .vscode/
+
+# Application logs
+logs/
