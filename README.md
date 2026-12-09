@@ -1,6 +1,8 @@
 # Veritaxon
 
-Private, locally operated AI-powered legal intelligence platform.
+Open-source, locally operated AI-powered legal intelligence platform.
+
+**License:** Veritaxon is free and open source under the [MIT License](LICENSE).
 
 ## Development Principles
 - Local-first operation
