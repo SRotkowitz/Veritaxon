@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ class Case:
     description: str
     created_at: str
     updated_at: str
+    opened_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -44,7 +46,7 @@ class ExtractedText:
 
 
 class Database:
-    SCHEMA_VERSION = 5
+    SCHEMA_VERSION = 6
 
     def __init__(self, database_path: Path) -> None:
         self.database_path = database_path.resolve()
@@ -127,9 +129,95 @@ class Database:
                     connection.execute(
                         "ALTER TABLE extracted_text ADD COLUMN requires_ocr INTEGER NOT NULL DEFAULT 0"
                     )
+                case_columns = {
+                    str(row["name"])
+                    for row in connection.execute("PRAGMA table_info(cases)").fetchall()
+                }
+                if "opened_at" not in case_columns:
+                    connection.execute(
+                        "ALTER TABLE cases ADD COLUMN opened_at TEXT NOT NULL DEFAULT ''"
+                    )
+                connection.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS workspace_findings (
+                        finding_id TEXT PRIMARY KEY,
+                        case_id INTEGER NOT NULL,
+                        section_id TEXT NOT NULL,
+                        ai_description TEXT NOT NULL,
+                        epistemic_status TEXT NOT NULL,
+                        presentation_label TEXT NOT NULL,
+                        is_documented_fact INTEGER NOT NULL DEFAULT 0,
+                        origin_label TEXT NOT NULL DEFAULT '',
+                        subcategory TEXT NOT NULL DEFAULT '',
+                        issues_json TEXT NOT NULL DEFAULT '[]',
+                        metadata_json TEXT NOT NULL DEFAULT '{}',
+                        sort_order INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+                finding_columns = {
+                    str(row["name"])
+                    for row in connection.execute("PRAGMA table_info(workspace_findings)").fetchall()
+                }
+                for column_name, statement in (
+                    ("explanation", "ALTER TABLE workspace_findings ADD COLUMN explanation TEXT NOT NULL DEFAULT ''"),
+                    ("finding_type", "ALTER TABLE workspace_findings ADD COLUMN finding_type TEXT NOT NULL DEFAULT ''"),
+                    ("review_state", "ALTER TABLE workspace_findings ADD COLUMN review_state TEXT NOT NULL DEFAULT 'new'"),
+                    ("sides_json", "ALTER TABLE workspace_findings ADD COLUMN sides_json TEXT NOT NULL DEFAULT '[]'"),
+                    (
+                        "human_verification",
+                        "ALTER TABLE workspace_findings ADD COLUMN human_verification TEXT NOT NULL DEFAULT ''",
+                    ),
+                ):
+                    if column_name not in finding_columns:
+                        connection.execute(statement)
+                connection.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS workspace_finding_citations (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        finding_id TEXT NOT NULL,
+                        case_id INTEGER NOT NULL,
+                        document_id TEXT NOT NULL,
+                        document_name TEXT NOT NULL,
+                        page_number INTEGER,
+                        quoted_passage TEXT NOT NULL DEFAULT '',
+                        matched_passage TEXT NOT NULL DEFAULT '',
+                        citation_key TEXT NOT NULL,
+                        verification_status TEXT NOT NULL,
+                        issues_json TEXT NOT NULL DEFAULT '[]',
+                        storage_location TEXT NOT NULL DEFAULT '',
+                        file_type TEXT NOT NULL DEFAULT '',
+                        sort_order INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY (finding_id) REFERENCES workspace_findings(finding_id) ON DELETE CASCADE,
+                        FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+                connection.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS workspace_case_meta (
+                        case_id INTEGER PRIMARY KEY,
+                        unsupported_json TEXT NOT NULL DEFAULT '[]',
+                        issues_json TEXT NOT NULL DEFAULT '[]',
+                        source_function_ids_json TEXT NOT NULL DEFAULT '[]',
+                        updated_at TEXT NOT NULL,
+                        FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE CASCADE
+                    )
+                    """
+                )
                 connection.execute("CREATE INDEX IF NOT EXISTS idx_documents_case_id ON documents(case_id)")
                 connection.execute("CREATE INDEX IF NOT EXISTS idx_extracted_text_document_id ON extracted_text(document_id)")
                 connection.execute("CREATE INDEX IF NOT EXISTS idx_extracted_text_case_id ON extracted_text(case_id)")
+                connection.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_workspace_findings_case_id ON workspace_findings(case_id)"
+                )
+                connection.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_workspace_finding_citations_case_id ON workspace_finding_citations(case_id)"
+                )
+                connection.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_workspace_finding_citations_finding_id ON workspace_finding_citations(finding_id)"
+                )
                 connection.execute(
                     """
                     INSERT INTO schema_metadata (id, schema_version)
@@ -188,6 +276,19 @@ class Database:
             if cursor.rowcount == 0:
                 raise LookupError(f"Case {case_id} does not exist")
         return self.get_case(case_id)
+
+    def mark_case_opened(self, case_id: int) -> str:
+        """Record that this case was opened. Does not change the case's updated time."""
+        self.get_case(case_id)
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "UPDATE cases SET opened_at = ? WHERE id = ?",
+                (timestamp, case_id),
+            )
+            if cursor.rowcount == 0:
+                raise LookupError(f"Case {case_id} does not exist")
+        return timestamp
 
     def add_document(self, document: Document) -> Document:
         try:
@@ -322,6 +423,230 @@ class Database:
             for row in rows
         ]
 
+    def replace_workspace_findings(
+        self,
+        case_id: int,
+        findings: list[dict],
+        citations: list[dict],
+        unsupported: list[str],
+        issues: list[str],
+        source_function_ids: list[str],
+    ) -> None:
+        """Replace all workspace findings for a case. Does not touch documents or extracted_text."""
+        self.get_case(case_id)
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.connect() as connection:
+            connection.execute("DELETE FROM workspace_finding_citations WHERE case_id = ?", (case_id,))
+            connection.execute("DELETE FROM workspace_findings WHERE case_id = ?", (case_id,))
+            for finding in findings:
+                connection.execute(
+                    """
+                    INSERT INTO workspace_findings (
+                        finding_id, case_id, section_id, ai_description, epistemic_status,
+                        presentation_label, is_documented_fact, origin_label, subcategory,
+                        issues_json, metadata_json, sort_order,
+                        explanation, finding_type, review_state, sides_json, human_verification
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        finding["finding_id"],
+                        case_id,
+                        finding["section_id"],
+                        finding["ai_description"],
+                        finding["epistemic_status"],
+                        finding["presentation_label"],
+                        1 if finding.get("is_documented_fact") else 0,
+                        finding.get("origin_label", ""),
+                        finding.get("subcategory", ""),
+                        json.dumps(list(finding.get("issues") or [])),
+                        json.dumps(dict(finding.get("metadata") or {})),
+                        int(finding.get("sort_order", 0)),
+                        finding.get("explanation", ""),
+                        finding.get("finding_type", ""),
+                        finding.get("review_state") or "new",
+                        finding.get("sides_json") or "[]",
+                        finding.get("human_verification") or "",
+                    ),
+                )
+            for citation in citations:
+                connection.execute(
+                    """
+                    INSERT INTO workspace_finding_citations (
+                        finding_id, case_id, document_id, document_name, page_number,
+                        quoted_passage, matched_passage, citation_key, verification_status,
+                        issues_json, storage_location, file_type, sort_order
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        citation["finding_id"],
+                        case_id,
+                        citation["document_id"],
+                        citation["document_name"],
+                        citation.get("page_number"),
+                        citation.get("quoted_passage", ""),
+                        citation.get("matched_passage", ""),
+                        citation["citation_key"],
+                        citation["verification_status"],
+                        json.dumps(list(citation.get("issues") or [])),
+                        citation.get("storage_location", ""),
+                        citation.get("file_type", ""),
+                        int(citation.get("sort_order", 0)),
+                    ),
+                )
+            connection.execute(
+                """
+                INSERT INTO workspace_case_meta (
+                    case_id, unsupported_json, issues_json, source_function_ids_json, updated_at
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(case_id) DO UPDATE SET
+                    unsupported_json = excluded.unsupported_json,
+                    issues_json = excluded.issues_json,
+                    source_function_ids_json = excluded.source_function_ids_json,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    case_id,
+                    json.dumps(list(unsupported)),
+                    json.dumps(list(issues)),
+                    json.dumps(list(source_function_ids)),
+                    timestamp,
+                ),
+            )
+
+    def set_finding_review(self, case_id: int, finding_id: str, state: str) -> bool:
+        """Record whether this finding is still new, kept, or set aside."""
+        self.get_case(case_id)
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE workspace_findings
+                SET review_state = ?
+                WHERE case_id = ? AND finding_id = ?
+                """,
+                (state, case_id, finding_id),
+            )
+            return cursor.rowcount == 1
+
+    def set_finding_human_verification(self, case_id: int, finding_id: str, state: str) -> bool:
+        """Record whether a person confirmed this finding or marked it inaccurate.
+
+        Citation verification_status is left unchanged. This does not read documents
+        or call the local model.
+        """
+        self.get_case(case_id)
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE workspace_findings
+                SET human_verification = ?
+                WHERE case_id = ? AND finding_id = ?
+                """,
+                (state, case_id, finding_id),
+            )
+            return cursor.rowcount == 1
+
+    def clear_workspace_findings(self, case_id: int) -> None:
+        """Remove workspace findings for a case. Does not touch documents or extracted_text."""
+        self.get_case(case_id)
+        with self.connect() as connection:
+            connection.execute("DELETE FROM workspace_finding_citations WHERE case_id = ?", (case_id,))
+            connection.execute("DELETE FROM workspace_findings WHERE case_id = ?", (case_id,))
+            connection.execute("DELETE FROM workspace_case_meta WHERE case_id = ?", (case_id,))
+
+    def load_workspace_findings(self, case_id: int) -> dict:
+        """Load workspace findings and meta for a case. Returns empty structures when none saved."""
+        self.get_case(case_id)
+        with self.connect() as connection:
+            finding_rows = connection.execute(
+                """
+                SELECT * FROM workspace_findings
+                WHERE case_id = ?
+                ORDER BY sort_order ASC, finding_id ASC
+                """,
+                (case_id,),
+            ).fetchall()
+            citation_rows = connection.execute(
+                """
+                SELECT * FROM workspace_finding_citations
+                WHERE case_id = ?
+                ORDER BY sort_order ASC, id ASC
+                """,
+                (case_id,),
+            ).fetchall()
+            meta_row = connection.execute(
+                "SELECT * FROM workspace_case_meta WHERE case_id = ?",
+                (case_id,),
+            ).fetchone()
+
+        findings = [
+            {
+                "finding_id": str(row["finding_id"]),
+                "section_id": str(row["section_id"]),
+                "ai_description": str(row["ai_description"]),
+                "epistemic_status": str(row["epistemic_status"]),
+                "presentation_label": str(row["presentation_label"]),
+                "is_documented_fact": bool(row["is_documented_fact"]),
+                "origin_label": str(row["origin_label"]),
+                "subcategory": str(row["subcategory"]),
+                "issues": json.loads(row["issues_json"] or "[]"),
+                "metadata": json.loads(row["metadata_json"] or "{}"),
+                "sort_order": int(row["sort_order"]),
+                "explanation": str(row["explanation"]) if "explanation" in row.keys() else "",
+                "finding_type": str(row["finding_type"]) if "finding_type" in row.keys() else "",
+                "review_state": str(row["review_state"]) if "review_state" in row.keys() else "new",
+                "sides_json": str(row["sides_json"]) if "sides_json" in row.keys() else "[]",
+                "human_verification": (
+                    str(row["human_verification"]) if "human_verification" in row.keys() else ""
+                ),
+            }
+            for row in finding_rows
+        ]
+        citations = [
+            {
+                "finding_id": str(row["finding_id"]),
+                "document_id": str(row["document_id"]),
+                "document_name": str(row["document_name"]),
+                "page_number": row["page_number"],
+                "quoted_passage": str(row["quoted_passage"]),
+                "matched_passage": str(row["matched_passage"]),
+                "citation_key": str(row["citation_key"]),
+                "verification_status": str(row["verification_status"]),
+                "issues": json.loads(row["issues_json"] or "[]"),
+                "storage_location": str(row["storage_location"]),
+                "file_type": str(row["file_type"]),
+                "sort_order": int(row["sort_order"]),
+            }
+            for row in citation_rows
+        ]
+        if meta_row is None:
+            meta = {
+                "unsupported": [],
+                "issues": [],
+                "source_function_ids": [],
+                "updated_at": None,
+            }
+        else:
+            meta = {
+                "unsupported": json.loads(meta_row["unsupported_json"] or "[]"),
+                "issues": json.loads(meta_row["issues_json"] or "[]"),
+                "source_function_ids": json.loads(meta_row["source_function_ids_json"] or "[]"),
+                "updated_at": str(meta_row["updated_at"]),
+            }
+        return {"findings": findings, "citations": citations, "meta": meta}
+
+    def workspace_analysis_times(self) -> dict[int, str]:
+        """Last save time for cases that already have an analysis. Empty when none exists."""
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT case_id, updated_at, source_function_ids_json FROM workspace_case_meta"
+            ).fetchall()
+        times: dict[int, str] = {}
+        for row in rows:
+            source_ids = json.loads(row["source_function_ids_json"] or "[]")
+            if source_ids and row["updated_at"]:
+                times[int(row["case_id"])] = str(row["updated_at"])
+        return times
+
     @staticmethod
     def _case_from_row(row: sqlite3.Row) -> Case:
         return Case(
@@ -330,6 +655,7 @@ class Database:
             description=str(row["description"]),
             created_at=str(row["created_at"]),
             updated_at=str(row["updated_at"]),
+            opened_at=str(row["opened_at"]) if "opened_at" in row.keys() else "",
         )
 
     @staticmethod

@@ -35,7 +35,10 @@ class Settings:
             log_dir=log_dir,
             documents_dir=documents_dir,
             max_upload_bytes=max_upload_bytes,
-            ollama_host=os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").strip() or "http://127.0.0.1:11434",
+            ollama_host=(
+                os.getenv("OLLAMA_HOST", "http://localhost:11434").strip()
+                or "http://localhost:11434"
+            ),
         )
 
 

@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veritaxon</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f2ec;
+      --shell: #ffffff;
+      --elevated: #f7f5f0;
+      --deep: #ffffff;
+      --border: #e3ddd2;
+      --border-strong: #cfc6b8;
+      --text: #1c1915;
+      --muted: #5e584e;
+      --accent: #16315c;
+      --accent-ink: #ffffff;
+      --bronze: #8a6a3b;
+      --danger: #9f1239;
+      --ok: #1f6b3a;
+      --navy: #10243f;
+      --sidebar: 17.5rem;
+      --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font: 15.5px/1.5 "Avenir Next", "Segoe UI", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      padding: 1.25rem 0.9rem 1.4rem;
+      background: var(--navy);
+      color: #f6f1e8;
+      overflow: auto;
+    }
+    .brand-block { padding: 0 0.45rem 0.2rem; }
+    .sidebar .brand { color: #f6f1e8; font-size: 1.55rem; }
+    .sidebar .top-note {
+      margin: 0.15rem 0 0;
+      color: #d9c7a4;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .side-label {
+      margin: 0 0.45rem 0.35rem;
+      color: #d9c7a4;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .sidebar .nav-tabs { display: grid; gap: 0.15rem; }
+    .sidebar .nav-tabs button {
+      justify-content: flex-start;
+      width: 100%;
+      background: transparent;
+      color: #f6f1e8;
+      border-color: transparent;
+      text-align: left;
+    }
+    .sidebar .nav-tabs button[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 3px 0 0 var(--bronze);
+      color: #fff;
+    }
+    .sidebar-cases { display: grid; gap: 0.45rem; min-height: 0; }
+    .sidebar .nav-case { display: grid; gap: 0.45rem; margin: 0; }
+    .sidebar #case-switch { width: 100%; background: #fff; color: var(--text); }
+    .sidebar #new-case { width: 100%; }
+    .sidebar .case-row {
+      background: transparent;
+      color: #f6f1e8;
+      border-color: transparent;
+    }
+    .sidebar .case-row[aria-current="true"] { background: rgba(255, 255, 255, 0.1); }
+    .sidebar .case-when, .sidebar .empty { color: #cabb9e; }
+    .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+    .workspace main { flex: 1; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button:focus-visible, select:focus-visible, .import:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.85rem 1.25rem;
+      background: var(--shell);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      letter-spacing: 0.01em;
+    }
+    .top-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
+    .banner { margin: 0; padding: 0.65rem 1.25rem; }
+    .banner[data-kind="error"] { background: #fef2f2; color: #7f1d1d; }
+    .banner[data-kind="ok"] { background: #ecfdf3; color: var(--ok); }
+    .desk-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.7rem 1.25rem;
+      background: var(--shell);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-tabs, .nav-case { display: flex; align-items: center; gap: 0.45rem; }
+    .nav-tabs button[aria-pressed="true"] { color: #fff; border-color: transparent; }
+    .nav-tabs { flex-wrap: wrap; }
+    .nav-case { margin-left: auto; flex-wrap: nowrap; }
+    #case-switch { width: 16rem; background: var(--shell); }
+    main { flex: 1; min-height: 0; overflow: auto; padding: 1.15rem 1.4rem 2.2rem; }
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      margin: 0 0 1.1rem;
+    }
+    .kicker {
+      margin: 0 0 0.2rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .page-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.7rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--text);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 18.5rem minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .rail {
+      position: sticky;
+      top: 0.25rem;
+      background: var(--shell);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.95rem 0.95rem 1.1rem;
+    }
+    .section-label {
+      margin: 0 0 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .pane { min-width: 0; }
+    #reader { margin-top: 0.2rem; }
+    #reader .case-title { font-size: 1.45rem; }
+    .pane-head, .case-head, .file-toolbar, .import-row, .form-actions, .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .pane-head, .case-head { justify-content: space-between; align-items: flex-start; }
+    .import-row { justify-content: flex-start; flex-wrap: wrap; margin: 1.25rem 0 0.85rem; }
+    .file-toolbar { justify-content: space-between; margin: 0.35rem 0 0.75rem; }
+    h2 { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .case-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.85rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--text);
+    }
+    .notes, .hint, .empty { color: var(--muted); }
+    .notes { margin: 0.35rem 0 0; max-width: 40rem; white-space: pre-wrap; }
+    .hint, .empty { margin: 0; font-size: 0.92rem; }
+    .empty { padding: 0.8rem 0.2rem; }
+    form { display: grid; gap: 0.55rem; margin: 0.8rem 0; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--deep);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+    }
+    textarea { min-height: 4.5rem; resize: vertical; }
+    .button, button.ghost, button.danger, button.primary {
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+    }
+    .primary, .button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid var(--accent);
+      font-weight: 600;
+    }
+    .ghost {
+      background: var(--shell);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .danger {
+      background: var(--shell);
+      color: var(--danger);
+      border: 1px solid #e4b3c0;
+      font-weight: 600;
+    }
+    .import { display: inline-flex; align-items: center; position: relative; }
+    .file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+    .case-row, .file-row {
+      display: flex;
+      width: 100%;
+      text-align: left;
+      background: var(--shell);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 0 0 0.45rem;
+      padding: 0.75rem 0.8rem;
+      gap: 0.75rem;
+    }
+    .case-row { flex-direction: column; gap: 0.1rem; }
+    .case-row[aria-current="true"], .file-row[aria-pressed="true"] {
+      background: var(--elevated);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .case-name, .file-name { color: var(--text); }
+    .case-when, .file-meta { color: var(--muted); font-size: 0.82rem; }
+    .file-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 0.12rem; }
+    .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge {
+      flex: 0 0 auto;
+      align-self: center;
+      min-width: 3.1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      color: var(--text);
+      background: #f2f4f7;
+    }
+    .status { flex: 0 0 auto; align-self: center; font-size: 0.85rem; font-weight: 650; white-space: nowrap; }
+    .status-ready { color: var(--ok); }
+    .status-ocr { color: #9a3412; }
+    .status-failed { color: var(--danger); }
+    .status-pending { color: var(--muted); }
+    .file-list { display: flex; flex-direction: column; }
+    .view-switch, .section-switch { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0 0.75rem; }
+    .analyze {
+      display: grid;
+      gap: 0.55rem;
+      margin: 0 0 1rem;
+      padding: 0.85rem 0.9rem;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .analyze label { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.85rem; }
+    .included { margin: 0; padding-left: 1.1rem; }
+    .included li { margin: 0.15rem 0; }
+    .progress { display: grid; gap: 0.35rem; margin: 0 0 1rem; }
+    .progress-label { margin: 0; font-weight: 650; }
+    .progress-track {
+      height: 0.55rem;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: inherit;
+      transition: width 0.25s linear;
+    }
+    .view-switch button, .section-switch button { font-weight: 600; }
+    .view-switch button[aria-pressed="true"], .section-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .rail .analyze {
+      margin: 0.75rem 0 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+    }
+    .brief-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(8rem, 16rem);
+      gap: 0.75rem;
+      align-items: baseline;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      margin: 0;
+      padding: 0.85rem 0.15rem;
+    }
+    #files-view.split { grid-template-columns: minmax(0, 1fr) 20rem; }
+    .analyze-bar {
+      position: static;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      padding: 0 0 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+    #case-open[data-page="evidence"] #evidence-view {
+      display: grid;
+      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+      background: transparent;
+      padding: 0;
+    }
+    #evidence-links {
+      background: var(--shell);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 0.9rem 1rem;
+      max-height: calc(100vh - 11rem);
+      overflow: auto;
+    }
+    .evidence-link { padding: 0.7rem 0.35rem; border-bottom: 1px solid var(--border); }
+    .evidence-link p { margin: 0 0 0.3rem; }
+    .evidence-link .ghost { margin-top: 0.35rem; margin-right: 0.35rem; }
+    .evidence-link[data-selected="true"] {
+      background: var(--elevated);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .evidence-source { margin: 0.45rem 0 0.15rem; font-size: 0.92rem; }
+    .evidence-passage {
+      margin: 0.15rem 0 0.35rem;
+      padding: 0.4rem 0.55rem;
+      white-space: pre-wrap;
+      background: var(--elevated);
+      border-left: 3px solid var(--bronze);
+    }
+    .evidence-citation.unverified .evidence-passage {
+      border-left-color: var(--danger);
+      background: #fff;
+    }
+    .evidence-unverified { color: var(--danger); font-weight: 700; font-size: 0.85rem; margin: 0.45rem 0 0; }
+    .evidence-check[aria-pressed="true"][data-choice="confirmed"] {
+      background: #e7f3ea;
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .evidence-check[aria-pressed="true"][data-choice="inaccurate"] {
+      background: #fde8ee;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .finding-block { border-bottom: 1px solid var(--border); }
+    .finding-block[data-review="set_aside"] { opacity: 0.55; }
+    .finding-tools { display: flex; gap: 0.4rem; padding: 0 0 0.45rem; }
+    .finding-why { display: block; margin-top: 0.25rem; font-size: 0.86rem; color: var(--muted); }
+    #evidence-compare .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .compare-pane { background: var(--shell); border-radius: 8px; padding: 0.75rem; min-width: 0; }
+    .compare-pane .reader-text { display: block; max-height: 24rem; overflow: auto; white-space: pre-wrap; }
+    #evidence-stage { min-width: 0; background: #d5dbe3; border-radius: 12px; padding: 0.9rem; }
+    .brief-row[aria-expanded="true"] {
+      background: var(--elevated);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .review-group {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 0.65rem 0 0.35rem;
+      padding: 0.7rem 0.85rem;
+      font-weight: 700;
+    }
+    .review-group[aria-expanded="true"] {
+      background: var(--elevated);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .review-body { margin: 0 0 0.35rem 0.85rem; }
+    .review-count { color: var(--muted); font-weight: 650; }
+    .brief-issue, .brief-note {
+      margin: 0 0 0.45rem;
+      padding: 0.7rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--shell);
+    }
+    .brief-issue { box-shadow: inset 3px 0 0 var(--danger); }
+    .brief-notes { margin-top: 0.8rem; }
+    .brief-sentence { color: var(--text); }
+    .brief-source {
+      color: var(--muted);
+      font-size: 0.85rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .passage {
+      margin: -0.2rem 0 0.45rem;
+      padding: 0.75rem 0.9rem 0.35rem 1rem;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      background: #f8fafc;
+    }
+    .passage blockquote { margin: 0.2rem 0 0.75rem; white-space: pre-wrap; }
+    .citation {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    .reader-page {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0.75rem 0 1rem;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+    .switch {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .switch input { width: auto; }
+    .reader-text {
+      margin: 0.75rem 0 0;
+      padding: 0.85rem 0.95rem;
+      background: var(--deep);
+      border-left: 3px solid var(--accent);
+      white-space: pre-wrap;
+    }
+    .reader-text mark { background: #fde68a; color: #111827; }
+    .ask-message { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+    .ask-body { margin: 0.2rem 0 0.55rem; white-space: pre-wrap; }
+    .ask-message .ghost { margin: 0 0.4rem 0.4rem 0; }
+    #ask-form { display: grid; gap: 0.55rem; margin: 0.9rem 0 0; }
+    #ask-form label { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.85rem; }
+    #page-aside:not(:empty) {
+      margin: 0;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--shell);
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    #case-open[data-page="cases"] .page-head { border-bottom: 3px solid #8a6a3b; padding-bottom: 0.85rem; }
+    #case-open[data-page="cases"] .kicker { color: #8a6a3b; }
+    #case-open[data-page="cases"] #files-view > .rail {
+      background: #f6f1e7;
+      border-color: #c4b49a;
+      border-top: 8px solid #8a6a3b;
+    }
+    #case-open[data-page="cases"] #files-view > .pane {
+      background: var(--shell);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem 1.25rem;
+      min-height: 24rem;
+    }
+    .import-row {
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 0.85rem;
+      background: #f8fafc;
+    }
+    #case-open[data-page="analysis"] .page-head { border-bottom: 3px solid #1849a9; padding-bottom: 0.85rem; }
+    #case-open[data-page="analysis"] .kicker { color: #1849a9; }
+    #case-open[data-page="analysis"] #analysis-view { grid-template-columns: 1fr; }
+    #case-open[data-page="analysis"] #analysis-view > .rail {
+      position: static;
+      background: #eef3fb;
+      border-color: #b9c8e4;
+    }
+    #case-open[data-page="analysis"] #analyze {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.65rem 1rem;
+      margin: 0.35rem 0 0;
+    }
+    #case-open[data-page="analysis"] #analyze-note,
+    #case-open[data-page="analysis"] #analyze-included-label,
+    #case-open[data-page="analysis"] #analyze-files,
+    #case-open[data-page="analysis"] #analyze-result,
+    #case-open[data-page="analysis"] #ranking-status { flex: 1 1 100%; }
+    #case-open[data-page="analysis"] #analyze-model-label { flex: 1 1 16rem; max-width: 22rem; margin: 0; }
+    #case-open[data-page="analysis"] #analyze .form-actions { margin: 0; }
+    #case-open[data-page="analysis"] #brief {
+      background: var(--shell);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1rem 1.15rem;
+    }
+    #case-open[data-page="analysis"] .analysis-actions { align-items: flex-start; flex-wrap: wrap; }
+    .analysis-action { display: flex; flex-direction: column; align-items: flex-start; gap: 0.28rem; max-width: 16rem; }
+    .analysis-action .hint { margin: 0; }
+    .analysis-sections {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin: 0 0 1rem;
+    }
+    @media (max-width: 720px) {
+      .analysis-sections { grid-template-columns: 1fr 1fr; }
+    }
+    .analysis-section {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+      min-height: 4.4rem;
+      padding: 0.75rem 0.8rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--elevated);
+      color: var(--text);
+      text-align: left;
+    }
+    .analysis-section strong {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--navy);
+    }
+    .analysis-section span { font-size: 0.82rem; font-weight: 650; }
+    .analysis-section[aria-pressed="true"] {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .analysis-section[aria-pressed="true"] strong { color: #fff; }
+    #analysis-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin: 0 0 0.95rem;
+      padding: 0.55rem 0.7rem;
+      background: var(--elevated);
+      border-radius: 8px;
+    }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.55rem; }
+    .filter-label {
+      margin: 0;
+      min-width: 5.5rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .review-filters, .type-filters { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .review-filters button, .type-filters button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 0.18rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .review-filters button[aria-pressed="true"],
+    .type-filters button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--navy);
+      border-color: var(--border-strong);
+    }
+    .brief-result-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0.15rem 0 0.35rem;
+    }
+    .brief-result-head h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+    #case-open[data-page="evidence"] .page-head { border-bottom: 3px solid #3f3f46; padding-bottom: 0.85rem; }
+    #case-open[data-page="evidence"] .kicker { color: #3f3f46; }
+    #evidence-view { background: transparent; padding: 0; }
+    .evidence-shelf {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding-bottom: 0.35rem;
+    }
+    .evidence-shelf:empty { display: none; }
+    .shelf-file {
+      flex: 0 0 auto;
+      max-width: 16rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: #f8fafc;
+      border: 1px solid #98a2b3;
+      border-bottom: 3px solid #3f3f46;
+      border-radius: 8px 8px 2px 2px;
+      padding: 0.45rem 0.75rem;
+    }
+    .shelf-file[aria-pressed="true"] { background: #fff; border-color: #3f3f46; font-weight: 700; }
+    #case-open[data-page="evidence"] #reader {
+      max-width: 48rem;
+      min-height: 28rem;
+      margin: 0.75rem auto 0;
+      background: #fff;
+      padding: 1.25rem 1.45rem 1.6rem;
+      border-radius: 2px;
+      box-shadow: 0 12px 28px rgba(16, 24, 40, 0.14);
+    }
+    #case-open[data-page="evidence"] #evidence-empty {
+      max-width: 36rem;
+      margin: 1.2rem auto;
+      padding: 1rem 1.1rem;
+      background: #fff;
+      border-radius: 8px;
+      text-align: center;
+    }
+    #case-open[data-page="chat"] .page-head { border-bottom: 3px solid #0f766e; padding-bottom: 0.85rem; }
+    #case-open[data-page="chat"] .kicker { color: #0f766e; }
+    #case-open[data-page="chat"] #chat-view {
+      display: flex;
+      flex-direction: column;
+      max-width: 46rem;
+      margin: 0 auto;
+      min-height: calc(100vh - 13rem);
+    }
+    #case-open[data-page="chat"] #chat-view > .rail {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem 1rem;
+      background: transparent;
+      border: 0;
+      padding: 0 0.1rem 0.2rem;
+    }
+    #case-open[data-page="chat"] #chat-view > .rail > .section-label,
+    #case-open[data-page="chat"] #chat-view > .rail > .hint { margin: 0; }
+    #case-open[data-page="chat"] #chat-view > .rail > .hint { flex: 1 1 14rem; }
+    #case-open[data-page="chat"] #ask-model-label { min-width: 12rem; margin: 0; }
+    #case-open[data-page="chat"] #chat-view .form-actions { margin: 0; }
+    #case-open[data-page="chat"] #chat-view > .pane {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 26rem;
+      background: #f3f7f6;
+      border: 1px solid #b7d4ce;
+      border-radius: 16px;
+      padding: 0.9rem 1rem 1rem;
+    }
+    #case-open[data-page="chat"] #ask { flex: 1; }
+    #case-open[data-page="chat"] #ask-empty {
+      margin: 1.4rem 0;
+      padding: 1rem 1.1rem;
+      background: #fff;
+      border: 1px dashed #99c4bc;
+      border-radius: 12px;
+    }
+    #case-open[data-page="chat"] .ask-message {
+      border-bottom: 0;
+      margin: 0 0 0.7rem;
+      max-width: 85%;
+    }
+    #case-open[data-page="chat"] .ask-message[data-role="user"] {
+      margin-left: auto;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 14px 14px 4px 14px;
+      padding: 0.65rem 0.85rem;
+    }
+    #case-open[data-page="chat"] .ask-message[data-role="user"] .hint { color: #d6e4ff; }
+    #case-open[data-page="chat"] .ask-message[data-role="assistant"] {
+      margin-right: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px 14px 14px 4px;
+      padding: 0.7rem 0.85rem 0.4rem;
+    }
+    #case-open[data-page="chat"] #ask-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 0.55rem;
+      margin-top: auto;
+      position: sticky;
+      bottom: 0;
+      background: #f3f7f6;
+      padding-top: 0.65rem;
+    }
+    #case-open[data-page="chat"] #ask-form textarea { min-height: 3.2rem; }
+    .overview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.35rem;
+      margin: 0 0 1.15rem;
+      padding: 0.15rem 0 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat { margin: 0; min-width: 5.5rem; }
+    .stat strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+    .stat span { color: var(--muted); font-size: 0.78rem; }
+    .matter {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .matter .case-title { font-size: 1.85rem; }
+    .matter .page-title { font-size: 1.05rem; margin-top: 0.35rem; }
+    .matter-actions { text-align: right; }
+    .matter-actions .actions { justify-content: flex-end; }
+    #page-aside { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    #page-title:empty { display: none; }
+    .preview .file-facts { margin: 0.35rem 0 0.8rem; color: var(--muted); }
+    .status-next { margin-top: 0.35rem; }
+    .review-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin: 1.35rem 0 0.25rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .review-head span { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 0.85rem; font-weight: 600; }
+    .finding-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin-top: 0.25rem; color: var(--muted); font-size: 0.82rem; }
+    #library { max-width: 54rem; }
+    .library-search { display: grid; gap: 0.3rem; margin: 0.4rem 0 1rem; max-width: 22rem; color: var(--muted); font-size: 0.85rem; }
+    .library-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.95rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    #library .case-row {
+      display: grid;
+      gap: 0.15rem;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0.1rem 0;
+      color: var(--text);
+    }
+    #library .case-name { font-family: var(--serif); font-size: 1.3rem; }
+    #library .case-notes-line { color: var(--muted); font-size: 0.92rem; }
+    #workspace-nav { display: grid; gap: 0.85rem; }
+    #workspace-nav .nav-case { display: grid; gap: 0.35rem; color: #d9c7a4; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+    }
+    @media (max-width: 720px) {
+      .desk-nav, .page-head, .case-head, .file-toolbar, .import-row, .brief-row { flex-wrap: wrap; }
+      .nav-case { margin-left: 0; width: 100%; }
+      .split, .brief-row { grid-template-columns: 1fr; }
+      .rail { position: static; }
+      #case-open[data-page="chat"] #ask-form { grid-template-columns: 1fr; }
+      #page-aside:not(:empty) { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <p class="brand">Veritaxon</p>
+        <p class="top-note">On this computer</p>
+      </div>
+      <nav class="nav-tabs" aria-label="Desk">
+        <button type="button" id="show-library" class="ghost" aria-pressed="true">Case library</button>
+      </nav>
+      <div id="workspace-nav" hidden>
+        <p id="workspace-case" class="side-label"></p>
+        <nav class="nav-tabs" aria-label="Case">
+          <button type="button" id="show-files" class="ghost" aria-pressed="false">Documents</button>
+          <button type="button" id="show-brief" class="ghost" aria-pressed="false">Analysis</button>
+          <button type="button" id="show-evidence" class="ghost" aria-pressed="false">Evidence</button>
+          <button type="button" id="show-ask" class="ghost" aria-pressed="false">Chat</button>
+        </nav>
+        <label class="nav-case">
+          Switch case
+          <select id="case-switch" aria-label="Active case"></select>
+        </label>
+      </div>
+    </aside>
+    <div class="workspace">
+      <p id="banner" class="banner" role="status" hidden></p>
+      <main>
+    <div id="library">
+      <div class="matter">
+        <div>
+          <p class="kicker">Cases</p>
+          <h1 class="page-title">Case library</h1>
+          <p class="hint">Choose a case to open its documents, analysis, evidence, and questions. Everything stays on this computer.</p>
+        </div>
+        <button type="button" id="new-case" class="primary">New case</button>
+      </div>
+      <label class="library-search">
+        Find a case
+        <input id="case-search" type="search" placeholder="Name or notes" autocomplete="off">
+      </label>
+      <form id="case-form" hidden>
+        <input id="case-name-input" name="name" required maxlength="200" placeholder="Case name" autocomplete="off">
+        <textarea id="case-notes-input" name="description" maxlength="4000" placeholder="What this matter is about"></textarea>
+        <div class="form-actions">
+          <button type="submit" class="primary">Create case</button>
+          <button type="button" id="cancel-case" class="ghost">Cancel</button>
+        </div>
+      </form>
+      <form id="rename-form" hidden>
+        <input id="rename-name" required maxlength="200" placeholder="Case name" autocomplete="off">
+        <textarea id="rename-notes" maxlength="4000" placeholder="What this matter is about"></textarea>
+        <div class="form-actions">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="cancel-rename" class="ghost">Cancel</button>
+          <button type="button" id="rename" class="ghost" hidden>Rename</button>
+          <button type="button" id="delete-case" class="danger" hidden>Delete case</button>
+        </div>
+      </form>
+      <p id="case-empty-list" class="empty">No cases yet. Create one to begin.</p>
+      <p id="case-search-empty" class="empty" hidden>No cases match that search.</p>
+      <div id="case-list"></div>
+    </div>
+    <div id="case-empty" hidden>
+      <p class="empty">Select a case, or create one. Documents and the local model stay on this computer.</p>
+    </div>
+    <div id="case-open" data-page="cases" hidden>
+      <div class="matter">
+        <div>
+          <p id="page-kicker" class="kicker">Cases</p>
+          <h2 id="case-title" class="case-title"></h2>
+          <p id="case-notes" class="notes" hidden></p>
+          <h1 id="page-title" class="page-title">Documents</h1>
+          <p id="page-desc" class="hint">Import the documents for this matter. Analysis, Evidence, and Chat all use this case.</p>
+        </div>
+        <div class="matter-actions">
+          <p id="page-aside" class="hint">This matter</p>
+          <button type="button" id="back-library" class="ghost">Case library</button>
+        </div>
+      </div>
+      <div id="case-overview" class="overview" hidden></div>
+      <div id="files-view" class="split">
+        <div class="pane">
+          <p class="section-label">Documents</p>
+          <div class="import-row">
+            <label class="button primary import">
+              Import
+              <input id="file-input" class="file-input" type="file" multiple accept=".pdf,.docx,.txt,application/pdf,text/plain" aria-label="Import PDF, DOCX, or TXT">
+            </label>
+            <p class="hint">PDF, DOCX, or TXT. The file stays in this case on this computer.</p>
+          </div>
+          <div class="file-toolbar">
+            <p id="file-count" class="hint">0 files</p>
+            <button type="button" id="delete-file" class="danger" disabled>Delete file</button>
+          </div>
+          <p id="file-empty" class="empty" hidden>No files yet. Import a PDF, DOCX, or TXT to begin.</p>
+          <div id="file-list" class="file-list"></div>
+        </div>
+        <aside class="rail preview">
+          <p class="section-label">Selected document</p>
+          <p id="selected-file" class="hint">Select a file.</p>
+          <div id="file-preview"></div>
+          <p id="file-next" class="hint"></p>
+          <button type="button" id="read-file" class="primary" disabled>Read in Evidence</button>
+        </aside>
+      </div>
+      <div id="analysis-view" hidden>
+        <div class="rail analyze-bar">
+          <p class="section-label">Setup</p>
+          <p class="hint">Documented findings quote a page. An interpretation is not an established fact. A source opens the original file in Evidence.</p>
+          <div id="analyze" class="analyze">
+            <p id="analyze-note" class="hint"></p>
+            <label id="analyze-model-label">
+              Local model
+              <select id="analyze-model"></select>
+            </label>
+            <div class="form-actions analysis-actions">
+              <div class="analysis-action">
+                <button type="button" id="analyze-run" class="primary">Run analysis</button>
+                <p class="hint">Reads the documents in this case with the local model.</p>
+              </div>
+              <div class="analysis-action">
+                <button type="button" id="organize-run" class="ghost" disabled>Organize findings</button>
+                <p class="hint">Ranks findings already saved. Does not read the documents again.</p>
+                <p id="ranking-status" class="hint">Ranking has not been run.</p>
+              </div>
+              <button type="button" id="analyze-close" class="ghost" hidden>Close</button>
+            </div>
+            <p id="analyze-included-label" class="hint">Files included</p>
+            <ul id="analyze-files" class="included"></ul>
+            <p id="analyze-result" class="hint" hidden></p>
+          </div>
+        </div>
+        <div id="brief" class="pane">
+          <div id="analyze-progress" class="progress" hidden>
+            <p id="analyze-progress-label" class="progress-label" aria-live="polite"></p>
+            <div id="analyze-progress-track" class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="">
+              <div id="analyze-progress-fill" class="progress-fill"></div>
+            </div>
+            <p id="analyze-progress-detail" class="hint"></p>
+          </div>
+          <div id="brief-sections" class="analysis-sections" role="tablist" aria-label="Analysis sections"></div>
+          <div id="brief-issues"></div>
+          <div id="analysis-filters">
+            <div class="filter-row">
+              <p class="filter-label">Show</p>
+              <div id="brief-filters" class="review-filters"></div>
+            </div>
+            <div id="brief-types" class="filter-row" hidden>
+              <p class="filter-label">Within facts</p>
+              <div id="brief-type-buttons" class="type-filters"></div>
+            </div>
+          </div>
+          <div id="brief-result-head" class="brief-result-head">
+            <h2 id="brief-result-title"></h2>
+            <p id="brief-result-count" class="hint"></p>
+          </div>
+          <p id="brief-ranking" class="hint" hidden>Ranking has not been run.</p>
+          <p id="brief-empty" class="empty" hidden>No findings in this section.</p>
+          <div id="brief-list"></div>
+          <div id="brief-notes" class="brief-notes" hidden></div>
+        </div>
+      </div>
+      <div id="evidence-view" hidden>
+        <aside id="evidence-links">
+          <p class="section-label">Findings</p>
+          <p id="evidence-links-empty" class="empty">No findings yet. Run analysis, then open a cited page from here.</p>
+          <div id="evidence-link-list"></div>
+        </aside>
+        <div id="evidence-stage">
+        <div id="evidence-shelf" class="evidence-shelf"></div>
+        <p id="evidence-empty" class="empty">Open a document above to read the original file.</p>
+        <div id="reader" hidden>
+          <div class="case-head">
+            <div>
+              <h2 id="reader-title" class="case-title"></h2>
+              <p id="reader-page" class="hint"></p>
+            </div>
+            <button type="button" id="reader-close" class="ghost">Close</button>
+          </div>
+          <img id="reader-page-image" class="reader-page" alt="" hidden>
+          <p id="reader-empty" class="empty" hidden>No page preview.</p>
+          <label class="switch">
+            <input id="reader-text-switch" type="checkbox">
+            Extracted text
+          </label>
+          <div id="reader-text" class="reader-text" hidden></div>
+        </div>
+        <div id="evidence-compare" hidden></div>
+        </div>
+      </div>
+      <div id="chat-view" class="split" hidden>
+        <aside class="rail">
+          <p class="section-label">This case only</p>
+          <p class="hint">Ask about the documents in this matter. A cited page opens in Evidence. This is not legal advice, and an answer without a page is not a documented fact.</p>
+          <label id="ask-model-label">
+            Local model
+            <select id="ask-model"></select>
+          </label>
+          <div class="form-actions">
+            <button type="button" id="ask-clear" class="ghost">Clear chat</button>
+          </div>
+        </aside>
+        <div class="pane">
+          <div id="ask">
+            <div id="ask-progress" class="progress" hidden>
+              <p id="ask-progress-label" class="progress-label" aria-live="polite"></p>
+              <div id="ask-progress-track" class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="">
+                <div id="ask-progress-fill" class="progress-fill"></div>
+              </div>
+              <p id="ask-progress-detail" class="hint"></p>
+            </div>
+            <p id="ask-note" class="hint"></p>
+            <p id="ask-empty" class="empty">Ask a question about the documents in this case.</p>
+            <div id="ask-thread"></div>
+          </div>
+          <form id="ask-form">
+            <textarea id="ask-question" maxlength="4000" required placeholder="What do these documents say about…"></textarea>
+            <div class="form-actions">
+              <button type="submit" id="ask-send" class="primary">Ask</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    let cases = [];
+    let files = [];
+    let selectedFileId = "";
+    let openedFindingId = "";
+    let openedGroups = new Set();
+    let activeRun = null;
+    let activityTimer = null;
+    let analysisFollowToken = 0;
+    let announcedStorage = false;
+    let showNewCase = false;
+    let showRename = false;
+    let managedCaseId = null;
+    let pendingBanner = null;
+    let rememberedOpenId = null;
+    let returnToEvidence = false;
+    let reviewFilter = "";
+    let typeFilter = "";
+    let evidenceLinks = [];
+    let caseSummary = null;
+
+    function queueBanner(message, kind) {
+      pendingBanner = { message: message || "", kind: kind || "ok" };
+    }
+
+    const fileIdPattern = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+    const sectionPattern = "facts|timeline|contradictions|gaps";
+
+    function emptyHash() {
+      return {
+        caseId: null,
+        view: "files",
+        section: "facts",
+        findingId: "",
+        fileId: "",
+        page: null,
+        passageIndex: null,
+        messageId: "",
+      };
+    }
+
+    function hashState() {
+      const evidenceReader = new RegExp(
+        "^#case-(\\d+)/evidence/([^/]+)/read/(" + fileIdPattern + ")/(none|\\d+)(?:/(\\d+))?$"
+      ).exec(location.hash);
+      if (evidenceReader && evidenceReader[2] !== "compare") {
+        return {
+          caseId: Number(evidenceReader[1]),
+          view: "read",
+          section: "facts",
+          findingId: decodeURIComponent(evidenceReader[2]),
+          fileId: evidenceReader[3],
+          page: evidenceReader[4] === "none" ? null : Number(evidenceReader[4]),
+          passageIndex: evidenceReader[5] == null ? 0 : Number(evidenceReader[5]),
+          fromEvidence: true,
+        };
+      }
+      const findingReader = new RegExp(
+        "^#case-(\\d+)/brief/(" + sectionPattern + ")/([^/]+)/read/(" + fileIdPattern + ")/(none|\\d+)(?:/(\\d+))?$"
+      ).exec(location.hash);
+      if (findingReader) {
+        return {
+          caseId: Number(findingReader[1]),
+          view: "read",
+          section: findingReader[2],
+          findingId: findingReader[3],
+          fileId: findingReader[4],
+          page: findingReader[5] === "none" ? null : Number(findingReader[5]),
+          passageIndex: findingReader[6] == null ? null : Number(findingReader[6]),
+        };
+      }
+      const askReader = new RegExp(
+        "^#case-(\\d+)/ask/read/(" + fileIdPattern + ")/(none|\\d+)/([^/]+)/(\\d+)$"
+      ).exec(location.hash);
+      if (askReader) {
+        return {
+          caseId: Number(askReader[1]),
+          view: "ask",
+          section: "facts",
+          findingId: "",
+          fileId: askReader[2],
+          page: askReader[3] === "none" ? null : Number(askReader[3]),
+          passageIndex: Number(askReader[5]),
+          messageId: askReader[4],
+        };
+      }
+      const fileReader = new RegExp("^#case-(\\d+)/read/(" + fileIdPattern + ")(?:/(\\d+))?$").exec(location.hash);
+      if (fileReader) {
+        return {
+          caseId: Number(fileReader[1]),
+          view: "read",
+          section: "facts",
+          findingId: "",
+          fileId: fileReader[2],
+          page: fileReader[3] == null ? null : Number(fileReader[3]),
+          passageIndex: null,
+        };
+      }
+      const openFinding = new RegExp(
+        "^#case-(\\d+)/brief/(" + sectionPattern + ")/([^/]+)$"
+      ).exec(location.hash);
+      if (openFinding) {
+        return {
+          caseId: Number(openFinding[1]),
+          view: "brief",
+          section: openFinding[2],
+          findingId: openFinding[3],
+          fileId: "",
+          page: null,
+          passageIndex: null,
+        };
+      }
+      const brief = new RegExp("^#case-(\\d+)/brief/(" + sectionPattern + ")$").exec(location.hash);
+      if (brief) {
+        return {
+          caseId: Number(brief[1]),
+          view: "brief",
+          section: brief[2],
+          findingId: "",
+          fileId: "",
+          page: null,
+          passageIndex: null,
+        };
+      }
+      const ask = /^#case-(\d+)\/ask$/.exec(location.hash);
+      if (ask) {
+        return {
+          caseId: Number(ask[1]),
+          view: "ask",
+          section: "facts",
+          findingId: "",
+          fileId: "",
+          page: null,
+          passageIndex: null,
+          messageId: "",
+        };
+      }
+      const compare = /^#case-(\d+)\/evidence\/compare\/([^/]+)$/.exec(location.hash);
+      if (compare) {
+        return {
+          caseId: Number(compare[1]),
+          view: "evidence",
+          section: "contradictions",
+          findingId: compare[2],
+          fileId: "",
+          page: null,
+          passageIndex: null,
+          compare: true,
+        };
+      }
+      const evidenceFinding = /^#case-(\d+)\/evidence\/([^/]+)$/.exec(location.hash);
+      if (evidenceFinding && evidenceFinding[2] !== "compare") {
+        return {
+          caseId: Number(evidenceFinding[1]),
+          view: "evidence",
+          section: "facts",
+          findingId: decodeURIComponent(evidenceFinding[2]),
+          fileId: "",
+          page: null,
+          passageIndex: null,
+          fromEvidence: true,
+        };
+      }
+      const evidenceOnly = /^#case-(\d+)\/evidence$/.exec(location.hash);
+      if (evidenceOnly) {
+        return {
+          caseId: Number(evidenceOnly[1]),
+          view: "evidence",
+          section: "facts",
+          findingId: "",
+          fileId: "",
+          page: null,
+          passageIndex: null,
+        };
+      }
+      const filesOnly = /^#case-(\d+)$/.exec(location.hash);
+      if (filesOnly) {
+        return {
+          caseId: Number(filesOnly[1]),
+          view: "files",
+          section: "facts",
+          findingId: "",
+          fileId: "",
+          page: null,
+          passageIndex: null,
+        };
+      }
+      return emptyHash();
+    }
+
+    function caseIdFromHash() {
+      return hashState().caseId;
+    }
+
+    function caseHash(id, view, section) {
+      if (view === "brief") return "#case-" + id + "/brief/" + (section || "facts");
+      if (view === "ask") return "#case-" + id + "/ask";
+      return "#case-" + id;
+    }
+
+    function showingReader(state) {
+      const current = state || hashState();
+      return Boolean(current.fileId) && (current.view === "read" || current.view === "ask");
+    }
+
+    function hashForCase(id, state) {
+      const section = (state && state.section) || "facts";
+      if (state && state.view === "ask") {
+        if (state.fileId && state.messageId) {
+          const page = state.page == null ? "none" : String(state.page);
+          const index = state.passageIndex == null ? 0 : state.passageIndex;
+          return "#case-" + id + "/ask/read/" + state.fileId + "/" + page + "/" + state.messageId + "/" + index;
+        }
+        return "#case-" + id + "/ask";
+      }
+      if (state && state.view === "read" && state.fromEvidence && state.fileId && state.findingId) {
+        const page = state.page == null ? "none" : String(state.page);
+        const index = state.passageIndex == null ? 0 : state.passageIndex;
+        return "#case-" + id + "/evidence/" + state.findingId + "/read/" + state.fileId + "/" + page + "/" + index;
+      }
+      if (state && state.view === "evidence") {
+        if (state.compare && state.findingId) return "#case-" + id + "/evidence/compare/" + state.findingId;
+        if (state.findingId) return "#case-" + id + "/evidence/" + state.findingId;
+        return "#case-" + id + "/evidence";
+      }
+      if (state && state.view === "read" && state.fileId) {
+        if (state.findingId) {
+          const page = state.page == null ? "none" : String(state.page);
+          const index = state.passageIndex == null ? "" : "/" + state.passageIndex;
+          return "#case-" + id + "/brief/" + section + "/" + state.findingId + "/read/" + state.fileId + "/" + page + index;
+        }
+        return "#case-" + id + "/read/" + state.fileId + (state.page ? "/" + state.page : "");
+      }
+      if (state && state.findingId && state.view === "brief") {
+        return "#case-" + id + "/brief/" + section + "/" + state.findingId;
+      }
+      if (state && state.view === "brief") return "#case-" + id + "/brief/" + section;
+      return "#case-" + id;
+    }
+
+    function currentCase() {
+      const id = caseIdFromHash();
+      return cases.find((item) => item.id === id) || null;
+    }
+
+    function setBanner(message, kind) {
+      const banner = document.querySelector("#banner");
+      banner.hidden = !message;
+      banner.dataset.kind = kind || "ok";
+      banner.textContent = message || "";
+    }
+
+    function closeForms() {
+      if (!showNewCase) document.querySelector("#case-form").hidden = true;
+      if (!showRename) document.querySelector("#rename-form").hidden = true;
+    }
+
+    function caseForManage() {
+      if (managedCaseId) return cases.find((item) => item.id === managedCaseId) || null;
+      return currentCase();
+    }
+
+    async function api(path, options) {
+      const settings = options || {};
+      const headers = { Accept: "application/json" };
+      if (settings.body && !(settings.body instanceof FormData)) {
+        headers["Content-Type"] = "application/json";
+      }
+      let response;
+      try {
+        response = await fetch(path, {
+          method: settings.method || "GET",
+          body: settings.body,
+          headers,
+        });
+      } catch (_error) {
+        throw new Error("The screen lost its connection. The work on this computer may still be running.");
+      }
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (_error) {
+        data = {};
+      }
+      if (!response.ok) {
+        throw new Error(data.error || "The request could not be completed.");
+      }
+      return data;
+    }
+
+    function formatBytes(byteCount) {
+      const size = Number(byteCount) || 0;
+      if (size < 1024) return size + " B";
+      if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB";
+      return (size / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function formatDate(iso) {
+      const value = new Date(iso);
+      if (Number.isNaN(value.getTime())) return iso || "";
+      return value.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function statusClass(status) {
+      if (status === "ready") return "status-ready";
+      if (status === "needs OCR") return "status-ocr";
+      if (status === "failed") return "status-failed";
+      return "status-pending";
+    }
+
+    function statusLabel(status) {
+      if (status === "ready") return "Ready";
+      if (status === "needs OCR") return "Needs OCR";
+      if (status === "failed") return "Failed";
+      return "Awaiting processing";
+    }
+
+    function statusNext(file) {
+      if (!file) return "Choose a document to see its status and open the original.";
+      if (file.status === "ready") return "Ready to read. Open it in Evidence, or include it the next time you run analysis.";
+      if (file.status === "needs OCR") return "This file has no readable text. Delete it and import a text-based PDF, DOCX, or TXT. This version does not run OCR.";
+      if (file.status === "failed") return "The text could not be read. Delete this file and import it again.";
+      return "Text extraction has not finished. Stay on this case and check the status again.";
+    }
+
+    function renderCases() {
+      const list = document.querySelector("#case-list");
+      const selected = currentCase();
+      const query = (document.querySelector("#case-search").value || "").trim().toLowerCase();
+      const visible = cases.filter((item) => {
+        if (!query) return true;
+        const haystack = (item.name + " " + (item.description || "")).toLowerCase();
+        return haystack.includes(query);
+      });
+      list.replaceChildren();
+      const menu = document.querySelector("#case-switch");
+      menu.replaceChildren();
+      menu.disabled = cases.length === 0;
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = cases.length ? "Switch case" : "No cases yet";
+      menu.append(placeholder);
+      document.querySelector("#case-empty-list").hidden = cases.length > 0;
+      document.querySelector("#case-search-empty").hidden = cases.length === 0 || visible.length > 0;
+      for (const item of cases) {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = item.name;
+        if (selected && selected.id === item.id) option.selected = true;
+        menu.append(option);
+      }
+      for (const item of visible) {
+        const card = document.createElement("article");
+        card.className = "library-card";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "case-row";
+        const name = document.createElement("span");
+        name.className = "case-name";
+        name.textContent = item.name;
+        const notes = document.createElement("span");
+        notes.className = "case-notes-line";
+        notes.textContent = item.description || "No notes";
+        const when = document.createElement("span");
+        when.className = "case-when";
+        const count = Number(item.document_count) || 0;
+        const countLabel = count === 1 ? "1 document" : count + " documents";
+        const opened = item.opened_at ? "Opened " + formatDate(item.opened_at) : "Not opened yet";
+        const updated = "Updated " + formatDate(item.activity_at || item.updated_at);
+        when.textContent = countLabel + " · " + (item.status || "Ready") + " · " + opened + " · " + updated;
+        button.append(name, notes, when);
+        button.addEventListener("click", () => openCase(item.id));
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const rename = document.createElement("button");
+        rename.type = "button";
+        rename.className = "ghost";
+        rename.textContent = "Rename";
+        rename.addEventListener("click", () => startRename(item));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "danger";
+        remove.textContent = "Delete case";
+        remove.addEventListener("click", () => deleteManagedCase(item));
+        actions.append(rename, remove);
+        card.append(button, actions);
+        list.append(card);
+      }
+    }
+
+    function renderCase() {
+      const selected = currentCase();
+      if (!selected) return;
+      document.querySelector("#case-title").textContent = selected.name;
+      const notes = document.querySelector("#case-notes");
+      notes.hidden = !selected.description;
+      notes.textContent = selected.description || "";
+    }
+
+    function renderFiles() {
+      const list = document.querySelector("#file-list");
+      const selected = files.find((file) => file.id === selectedFileId) || null;
+      if (!selected) selectedFileId = "";
+      const hasFiles = files.length > 0;
+      list.replaceChildren();
+      document.querySelector("#file-empty").hidden = hasFiles;
+      document.querySelector("#file-count").hidden = !hasFiles;
+      document.querySelector("#file-count").textContent = files.length === 1 ? "1 file" : files.length + " files";
+      const selectedLine = document.querySelector("#selected-file");
+      selectedLine.hidden = !hasFiles;
+      selectedLine.textContent = selected ? "Selected: " + selected.name : "Select a file.";
+      const deleteButton = document.querySelector("#delete-file");
+      deleteButton.hidden = !hasFiles;
+      deleteButton.disabled = !selected;
+      const preview = document.querySelector("#file-preview");
+      const next = document.querySelector("#file-next");
+      const read = document.querySelector("#read-file");
+      if (preview) preview.replaceChildren();
+      if (selected && preview) {
+        const facts = document.createElement("p");
+        facts.className = "file-facts";
+        facts.textContent = [
+          (selected.file_type || "file").toUpperCase(),
+          formatBytes(selected.file_size),
+          formatDate(selected.uploaded_at),
+          statusLabel(selected.status),
+        ].join(" · ");
+        preview.append(facts);
+      }
+      if (next) next.textContent = hasFiles ? statusNext(selected) : "Import a document to start this matter.";
+      if (read) read.disabled = !selected;
+      const shelf = document.querySelector("#evidence-shelf");
+      shelf.replaceChildren();
+      const evidenceEmpty = document.querySelector("#evidence-empty");
+      evidenceEmpty.textContent = hasFiles
+        ? "Choose a finding or a document to read the original page."
+        : "No documents yet. Import them on Documents, then read them here.";
+      for (const file of files) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "file-row";
+        button.setAttribute("aria-pressed", file.id === selectedFileId ? "true" : "false");
+        button.setAttribute("aria-label", file.name + ", " + file.status);
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = (file.file_type || "file").toUpperCase();
+        const text = document.createElement("span");
+        text.className = "file-text";
+        const name = document.createElement("span");
+        name.className = "file-name";
+        name.textContent = file.name;
+        name.title = file.name;
+        const meta = document.createElement("span");
+        meta.className = "file-meta";
+        meta.textContent = formatBytes(file.file_size) + " · " + formatDate(file.uploaded_at);
+        text.append(name, meta);
+        const status = document.createElement("span");
+        status.className = "status " + statusClass(file.status);
+        status.textContent = statusLabel(file.status);
+        button.append(badge, text, status);
+        button.addEventListener("click", () => selectFile(file.id));
+        list.append(button);
+        const shelfButton = document.createElement("button");
+        shelfButton.type = "button";
+        shelfButton.className = "shelf-file";
+        shelfButton.textContent = file.name;
+        shelfButton.title = file.name;
+        shelfButton.setAttribute("aria-pressed", file.id === selectedFileId ? "true" : "false");
+        shelfButton.addEventListener("click", () => openFile(file.id));
+        shelf.append(shelfButton);
+      }
+    }
+
+    function selectFile(fileId) {
+      selectedFileId = fileId;
+      renderFiles();
+    }
+
+    function openFile(fileId) {
+      const state = hashState();
+      if (!state.caseId) return;
+      selectedFileId = fileId;
+      location.hash = "#case-" + state.caseId + "/read/" + fileId;
+    }
+
+    async function rememberOpen(caseId) {
+      if (rememberedOpenId === caseId) return;
+      rememberedOpenId = caseId;
+      try {
+        const data = await api("/api/cases/" + caseId + "/opened", { method: "POST" });
+        const item = cases.find((entry) => entry.id === caseId);
+        if (item && data.opened_at) item.opened_at = data.opened_at;
+      } catch (_error) {
+        rememberedOpenId = null;
+      }
+    }
+
+    function citationPlace(item) {
+      const name = item.source || "Unknown document";
+      if (item.page == null) return name + ", no page number";
+      return name + ", page " + item.page;
+    }
+
+    function appendEvidenceCitation(parent, link, item, state) {
+      const wrap = document.createElement("div");
+      wrap.className = "evidence-citation" + (item.verified ? "" : " unverified");
+      if (!item.verified) {
+        const label = document.createElement("p");
+        label.className = "evidence-unverified";
+        label.textContent = "Unverified";
+        wrap.append(label);
+      }
+      const place = document.createElement("p");
+      place.className = "evidence-source";
+      place.textContent = citationPlace(item);
+      wrap.append(place);
+      if (item.verified && item.passage) {
+        const quote = document.createElement("blockquote");
+        quote.className = "evidence-passage";
+        quote.textContent = item.passage;
+        wrap.append(quote);
+      } else if (item.quoted_passage) {
+        const quotedLabel = document.createElement("p");
+        quotedLabel.className = "hint";
+        quotedLabel.textContent = "Quoted by the model";
+        const quote = document.createElement("blockquote");
+        quote.className = "evidence-passage";
+        quote.textContent = item.quoted_passage;
+        wrap.append(quotedLabel, quote);
+      }
+      for (const issue of item.issues || []) {
+        const note = document.createElement("p");
+        note.className = "hint";
+        note.textContent = issue;
+        wrap.append(note);
+      }
+      if (item.document_id) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ghost";
+        const pageBit = item.page == null ? "" : ", p. " + item.page;
+        const name = item.source || "document";
+        button.textContent = item.verified
+          ? "Open " + name + pageBit
+          : "View claimed page" + (item.page == null ? "" : ", p. " + item.page);
+        const open = state.view === "read"
+          && state.findingId === link.id
+          && state.fileId === item.document_id
+          && state.passageIndex === item.index;
+        button.setAttribute("aria-pressed", open ? "true" : "false");
+        button.addEventListener("click", () => openEvidenceCitation(link.id, item));
+        wrap.append(button);
+      }
+      parent.append(wrap);
+    }
+
+    function appendHumanCheck(parent, link) {
+      const tools = document.createElement("div");
+      tools.className = "finding-tools";
+      const current = link.human_verification || "";
+      [["confirmed", "Confirmed"], ["inaccurate", "Inaccurate"]].forEach((choice) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ghost evidence-check";
+        button.dataset.choice = choice[0];
+        button.textContent = choice[1];
+        button.setAttribute("aria-pressed", current === choice[0] ? "true" : "false");
+        button.addEventListener("click", () => {
+          setHumanVerification(link.id, current === choice[0] ? "" : choice[0]);
+        });
+        tools.append(button);
+      });
+      parent.append(tools);
+    }
+
+    async function setHumanVerification(findingId, nextState) {
+      const current = hashState();
+      if (!current.caseId) return;
+      try {
+        await api(
+          "/api/cases/" + current.caseId + "/findings/" + encodeURIComponent(findingId) + "/check",
+          { method: "POST", body: JSON.stringify({ state: nextState }) }
+        );
+        await loadEvidenceLinks();
+      } catch (error) {
+        setBanner(error.message, "error");
+      }
+    }
+
+    async function loadEvidenceLinks() {
+      const list = document.querySelector("#evidence-link-list");
+      const empty = document.querySelector("#evidence-links-empty");
+      const selected = currentCase();
+      if (!list || !empty) return;
+      if (!selected) {
+        list.replaceChildren();
+        empty.hidden = false;
+        return;
+      }
+      const data = await api("/api/cases/" + selected.id + "/evidence");
+      const links = data.links || [];
+      const state = hashState();
+      evidenceLinks = links;
+      list.replaceChildren();
+      empty.hidden = links.length > 0;
+      let selectedBlock = null;
+      for (const link of links) {
+        const block = document.createElement("article");
+        block.className = "evidence-link";
+        block.id = "evidence-finding-" + link.id;
+        if (state.findingId === link.id) {
+          block.dataset.selected = "true";
+          selectedBlock = block;
+        }
+        const sentence = document.createElement("p");
+        sentence.textContent = link.sentence || "";
+        const meta = document.createElement("p");
+        meta.className = "hint";
+        meta.textContent = (link.section_title || "Finding") + " · " + statusPhrase(link.status);
+        block.append(sentence, meta);
+        appendHumanCheck(block, link);
+        const sides = (link.sides || []).filter((side) => side && (side.claim || (side.citations || []).length || (side.passages || []).length));
+        if (sides.length >= 2) {
+          sides.forEach((side) => {
+            const claim = document.createElement("p");
+            claim.textContent = side.claim || "Side";
+            block.append(claim);
+            const citations = side.citations || [];
+            if (!citations.length) {
+              const note = document.createElement("p");
+              note.className = "hint";
+              note.textContent = "No source citation";
+              block.append(note);
+              return;
+            }
+            citations.forEach((item) => appendEvidenceCitation(block, link, item, state));
+          });
+          const verifiedSides = sides.filter((side) => (side.citations || []).some((item) => item.verified && item.document_id));
+          if (verifiedSides.length >= 2) {
+            const compare = document.createElement("button");
+            compare.type = "button";
+            compare.className = "ghost";
+            compare.textContent = "Compare documents";
+            compare.setAttribute("aria-pressed", state.compare && state.findingId === link.id ? "true" : "false");
+            compare.addEventListener("click", () => {
+              location.hash = "#case-" + state.caseId + "/evidence/compare/" + link.id;
+            });
+            block.append(compare);
+          }
+        } else {
+          const citations = link.citations || [];
+          if (!citations.length) {
+            const note = document.createElement("p");
+            note.className = "hint";
+            note.textContent = "No source citation";
+            block.append(note);
+          } else {
+            citations.forEach((item) => appendEvidenceCitation(block, link, item, state));
+          }
+        }
+        list.append(block);
+      }
+      if (selectedBlock) selectedBlock.scrollIntoView({ block: "nearest", inline: "nearest" });
+      await renderCompare();
+    }
+
+    function openEvidenceCitation(findingId, item) {
+      const state = hashState();
+      if (!state.caseId || !item.document_id) return;
+      openedFindingId = findingId;
+      const page = item.page == null ? "none" : String(item.page);
+      const index = item.index == null ? 0 : item.index;
+      location.hash = "#case-" + state.caseId + "/evidence/" + findingId + "/read/" + item.document_id + "/" + page + "/" + index;
+    }
+
+    async function renderCompare() {
+      const panel = document.querySelector("#evidence-compare");
+      const state = hashState();
+      if (!panel) return;
+      if (!state.compare) {
+        panel.hidden = true;
+        panel.replaceChildren();
+        return;
+      }
+      panel.hidden = false;
+      panel.replaceChildren();
+      const link = evidenceLinks.find((item) => item.id === state.findingId);
+      if (!link) {
+        const note = document.createElement("p");
+        note.className = "empty";
+        note.textContent = "That finding is not in this case.";
+        panel.append(note);
+        return;
+      }
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "ghost";
+      close.textContent = "Close comparison";
+      close.addEventListener("click", () => {
+        location.hash = "#case-" + state.caseId + "/evidence/" + state.findingId;
+      });
+      const intro = document.createElement("p");
+      intro.textContent = link.sentence || "";
+      const head = document.createElement("div");
+      head.append(intro, close);
+      const grid = document.createElement("div");
+      grid.className = "compare-grid";
+      panel.append(head, grid);
+      const sides = (link.sides || []).slice(0, 2);
+      for (const side of sides) {
+        const pane = document.createElement("article");
+        pane.className = "compare-pane";
+        const claim = document.createElement("h3");
+        claim.className = "review-head";
+        claim.textContent = side.claim || "Side";
+        pane.append(claim);
+        const citations = side.citations || [];
+        const passage = citations.find((item) => item.verified && item.document_id) || null;
+        const textBox = document.createElement("div");
+        textBox.className = "reader-text";
+        if (passage) {
+          const pageQuery = passage.page == null ? "" : "?page=" + passage.page;
+          const data = await api("/api/files/" + passage.document_id + "/source" + pageQuery);
+          const where = document.createElement("p");
+          where.className = "hint";
+          where.textContent = citationPlace({
+            source: data.name || passage.source,
+            page: data.page == null ? passage.page : data.page,
+          });
+          pane.append(where);
+          if (data.file_type === "pdf" && data.page) {
+            const image = document.createElement("img");
+            image.className = "reader-page";
+            image.alt = (data.name || "Page") + ", page " + data.page;
+            image.src = "/api/files/" + passage.document_id + "/page?page=" + data.page;
+            pane.append(image);
+          }
+          fillHighlighted(textBox, data.text || "", passage.passage || "");
+          pane.append(textBox);
+        } else if (citations.length) {
+          citations.forEach((item) => appendEvidenceCitation(pane, link, item, state));
+        } else {
+          const note = document.createElement("p");
+          note.className = "hint";
+          note.textContent = "No source citation";
+          pane.append(note);
+        }
+        grid.append(pane);
+      }
+    }
+
+    async function loadFiles() {
+      const selected = currentCase();
+      if (!selected) {
+        files = [];
+        selectedFileId = "";
+        renderFiles();
+        return;
+      }
+      const data = await api("/api/cases/" + selected.id + "/files");
+      files = data.files || [];
+      renderFiles();
+    }
+
+    async function loadCases() {
+      const previous = caseIdFromHash();
+      const data = await api("/api/cases");
+      cases = data.cases || [];
+      closeForms();
+      const wanted = caseIdFromHash();
+      const state = hashState();
+      const selected = wanted ? cases.find((item) => item.id === wanted) || null : null;
+      if (selected) {
+        if (!previous || previous !== selected.id) {
+          selectedFileId = "";
+          openedFindingId = "";
+          closeAnalyze();
+        }
+        await rememberOpen(selected.id);
+        const sameCase = state.caseId === selected.id;
+        if (sameCase && state.view === "read" && state.fileId) selectedFileId = state.fileId;
+        if (sameCase && state.findingId) openedFindingId = state.findingId;
+        history.replaceState(null, "", hashForCase(selected.id, sameCase ? state : emptyHash()));
+      } else {
+        selectedFileId = "";
+        rememberedOpenId = null;
+        closeAnalyze();
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+      if (data.storage_error && !announcedStorage) {
+        announcedStorage = true;
+        if (!document.querySelector("#banner").textContent) {
+          setBanner(data.storage_error, "error");
+        }
+      }
+      renderCases();
+      renderCase();
+      applyView();
+      await loadFiles();
+      await loadSummary();
+      const shown = hashState();
+      if (shown.view === "brief" || (shown.view === "read" && shown.findingId && !shown.fromEvidence)) await loadBrief();
+      if (shown.view === "brief") await openAnalyze();
+      if (hashState().view === "ask") await loadAsk();
+      if (shown.caseId) followAnalysis(shown.caseId);
+      if (shown.view === "evidence" || shown.view === "read") await loadEvidenceLinks();
+      if (showingReader()) await loadReader();
+      if (pendingBanner) {
+        setBanner(pendingBanner.message, pendingBanner.kind);
+        pendingBanner = null;
+      }
+      if (showRename) document.querySelector("#rename-name").focus();
+      else if (showNewCase) document.querySelector("#case-name-input").focus();
+    }
+
+    function openLibrary() {
+      showNewCase = false;
+      showRename = false;
+      managedCaseId = null;
+      if (!location.hash) {
+        closeForms();
+        applyView();
+        return;
+      }
+      location.hash = "";
+    }
+
+    function startRename(item) {
+      if (!item) return;
+      managedCaseId = item.id;
+      showRename = true;
+      showNewCase = false;
+      document.querySelector("#case-form").hidden = true;
+      document.querySelector("#rename-name").value = item.name;
+      document.querySelector("#rename-notes").value = item.description || "";
+      document.querySelector("#rename-form").hidden = false;
+      if (location.hash) {
+        location.hash = "";
+        return;
+      }
+      applyView();
+      document.querySelector("#rename-name").focus();
+    }
+
+    async function deleteManagedCase(item) {
+      if (!item) return;
+      if (!window.confirm("Delete the case " + item.name + " and its files? This cannot be undone.")) return;
+      setBanner("");
+      try {
+        await api("/api/cases/" + item.id, { method: "DELETE" });
+        queueBanner("Case deleted.", "ok");
+        showRename = false;
+        if (managedCaseId === item.id) managedCaseId = null;
+        if (caseIdFromHash() === item.id) {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+        await loadCases();
+      } catch (error) {
+        setBanner(error.message, "error");
+      }
+    }
+
+    function openCase(id) {
+      const state = hashState();
+      let view = state.view === "read" ? "evidence" : state.view;
+      if (view !== "brief" && view !== "ask" && view !== "evidence") view = "files";
+      const next = hashForCase(id, {
+        view: view,
+        section: state.section || "facts",
+        findingId: "",
+        fileId: "",
+        page: null,
+        passageIndex: null,
+        messageId: "",
+      });
+      if (location.hash === next) return;
+      selectedFileId = "";
+      openedFindingId = "";
+      location.hash = next;
+    }
+
+    function applyView() {
+      const state = hashState();
+      const open = Boolean(currentCase());
+      const reading = showingReader(state) && open;
+      const evidence = open && (reading || state.view === "evidence");
+      const asking = state.view === "ask" && open && !reading;
+      const analysis = state.view === "brief" && open && !reading;
+      const inCase = open && !showNewCase;
+      const casesOn = inCase && !analysis && !asking && !evidence;
+      document.querySelector("#library").hidden = inCase;
+      document.querySelector("#workspace-nav").hidden = !inCase;
+      document.querySelector("#show-library").setAttribute("aria-pressed", inCase ? "false" : "true");
+      document.querySelector("#workspace-case").textContent = inCase ? currentCase().name : "";
+      document.querySelector("#case-open").hidden = !inCase;
+      document.querySelector("#files-view").hidden = !casesOn;
+      document.querySelector("#analysis-view").hidden = !analysis;
+      document.querySelector("#evidence-view").hidden = !evidence;
+      document.querySelector("#chat-view").hidden = !asking;
+      document.querySelector("#ask").hidden = !asking;
+      document.querySelector("#ask-form").hidden = !asking;
+      document.querySelector("#reader").hidden = !reading;
+      const comparing = evidence && Boolean(state.compare);
+      document.querySelector("#evidence-compare").hidden = !comparing;
+      document.querySelector("#evidence-shelf").hidden = comparing;
+      document.querySelector("#evidence-empty").hidden = !evidence || reading || comparing;
+      const page = analysis ? "analysis" : evidence ? "evidence" : asking ? "chat" : "cases";
+      document.querySelector("#case-open").dataset.page = page;
+      const kicker = document.querySelector("#page-kicker");
+      const title = document.querySelector("#page-title");
+      const desc = document.querySelector("#page-desc");
+      const aside = document.querySelector("#page-aside");
+      if (analysis) {
+        kicker.textContent = "Analysis";
+        title.textContent = "";
+        desc.textContent = "Run the local model on this case. Ranking is a separate step and does not read the documents again.";
+        aside.textContent = "This matter";
+      } else if (evidence) {
+        kicker.textContent = "Evidence";
+        title.textContent = "";
+        desc.textContent = "Check each finding against its source. Confirm it, or mark it inaccurate. That decision stays on this computer.";
+        aside.textContent = "This matter";
+      } else if (asking) {
+        kicker.textContent = "Chat";
+        title.textContent = "";
+        desc.textContent = "Ask about this case in ordinary language. A cited page opens in Evidence.";
+        aside.textContent = "This matter";
+      } else {
+        kicker.textContent = "Documents";
+        title.textContent = "";
+        desc.textContent = "Import the documents for this matter. Analysis, Evidence, and Chat all use this case.";
+        aside.textContent = "This matter";
+      }
+      document.querySelector("#show-files").setAttribute("aria-pressed", casesOn ? "true" : "false");
+      document.querySelector("#show-brief").setAttribute("aria-pressed", analysis ? "true" : "false");
+      document.querySelector("#show-evidence").setAttribute("aria-pressed", evidence ? "true" : "false");
+      document.querySelector("#show-ask").setAttribute("aria-pressed", asking ? "true" : "false");
+    }
+
+    function selectedCaseName() {
+      const selected = currentCase();
+      return selected ? selected.name : "";
+    }
+
+    function renderOverview() {
+      const box = document.querySelector("#case-overview");
+      if (!box) return;
+      const selected = currentCase();
+      if (!selected) {
+        box.hidden = true;
+        box.replaceChildren();
+        return;
+      }
+      box.hidden = false;
+      const sections = (caseSummary && caseSummary.sections) || [];
+      const countOf = (id) => {
+        const section = sections.find((item) => item.id === id);
+        return section ? section.count : 0;
+      };
+      const attention = files.filter((file) => file.status !== "ready").length;
+      const figures = [
+        ["Documents", String(files.length)],
+        ["Ready", String(files.filter((file) => file.status === "ready").length)],
+        ["Facts", String(countOf("facts"))],
+        ["Timeline", String(countOf("timeline"))],
+        ["Contradictions", String(countOf("contradictions"))],
+        ["Gaps", String(countOf("gaps"))],
+      ];
+      if (attention) figures.splice(2, 0, ["Need attention", String(attention)]);
+      box.replaceChildren();
+      for (const [label, value] of figures) {
+        const figure = document.createElement("p");
+        figure.className = "stat";
+        const strong = document.createElement("strong");
+        strong.textContent = value;
+        const span = document.createElement("span");
+        span.textContent = label;
+        figure.append(strong, span);
+        box.append(figure);
+      }
+      if (caseSummary && caseSummary.analyzed_at) {
+        const figure = document.createElement("p");
+        figure.className = "stat";
+        const strong = document.createElement("strong");
+        strong.textContent = formatDate(caseSummary.analyzed_at);
+        const span = document.createElement("span");
+        span.textContent = "Last analysis";
+        figure.append(strong, span);
+        box.append(figure);
+      }
+    }
+
+    async function loadSummary() {
+      const selected = currentCase();
+      if (!selected) {
+        caseSummary = null;
+        renderOverview();
+        return;
+      }
+      try {
+        caseSummary = await api("/api/cases/" + selected.id + "/brief?section=facts");
+      } catch (_error) {
+        caseSummary = null;
+      }
+      renderOverview();
+    }
+
+    function briefStatusClass(status) {
+      if (status === "documented") return "status-ready";
+      if (status === "inference") return "status-ocr";
+      if (status === "unverified") return "status-failed";
+      return "status-pending";
+    }
+
+    function renderBrief(data) {
+      const current = (data && data.section) || hashState().section || "facts";
+      const sectionMeta = (data && data.sections) || [];
+      const sections = document.querySelector("#brief-sections");
+      sections.replaceChildren();
+      for (const section of sectionMeta) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "analysis-section";
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-pressed", section.id === current ? "true" : "false");
+        const count = document.createElement("strong");
+        count.textContent = String(section.count);
+        const name = document.createElement("span");
+        name.textContent = section.title;
+        button.append(count, name);
+        button.addEventListener("click", () => showSection(section.id));
+        sections.append(button);
+      }
+      const rows = (data && data.rows) || [];
+      if (current !== "facts") typeFilter = "";
+      else if (typeFilter && !rows.some((row) => row.finding_type === typeFilter)) typeFilter = "";
+      const list = document.querySelector("#brief-list");
+      const shown = rows.filter((row) => rowVisible(row, current));
+      list.replaceChildren();
+      renderBriefFilters(rows, current);
+      const heading = sectionMeta.find((section) => section.id === current);
+      const resultTitle = document.querySelector("#brief-result-title");
+      const resultCount = document.querySelector("#brief-result-count");
+      if (resultTitle) resultTitle.textContent = heading ? heading.title : "Findings";
+      if (resultCount) {
+        const shownLabel = shown.length === 1 ? "1 finding shown" : shown.length + " findings shown";
+        resultCount.textContent = shown.length === rows.length ? shownLabel : shownLabel + " of " + rows.length;
+      }
+      const empty = document.querySelector("#brief-empty");
+      empty.hidden = shown.length > 0;
+      empty.textContent = rows.length && !shown.length ? "Nothing in this view." : "No findings in this section.";
+      renderBriefNotices(data);
+      renderRankingStatus(data && data.ranking);
+      const organizeButton = document.querySelector("#organize-run");
+      if (organizeButton && !(activeRun && activeRun.kind === "analyze")) {
+        const counts = (data && data.sections) || [];
+        organizeButton.disabled = !counts.some((section) => section.id !== "contradictions" && section.count > 0);
+      }
+      if (!rows.some((row) => row.id === openedFindingId)) openedFindingId = "";
+      const review = current === "timeline" ? null : data && data.review;
+      if (review && ((review.highlights || []).length || (review.categories || []).length)) {
+        const highlights = (review.highlights || []).filter((row) => rowVisible(row, current));
+        if (highlights.length) renderReviewGroup(list, data, "highlights", "Top findings", highlights);
+        for (const category of review.categories || []) {
+          const categoryRows = (category.rows || []).filter((row) => rowVisible(row, current));
+          if (categoryRows.length) renderReviewGroup(list, data, "category:" + category.name, category.name, categoryRows);
+        }
+        return;
+      }
+      for (const row of shown) appendFinding(list, data, row);
+    }
+
+    function rankingMessage(ranking) {
+      const state = ranking && ranking.state;
+      if (state === "complete") return "Ranking is complete.";
+      if (state === "partial") return "Ranking is incomplete. Organize findings finishes it without reading the documents again.";
+      if (state === "unavailable") return "No findings to rank yet.";
+      return "Ranking has not been run. Organize findings ranks what is already saved.";
+    }
+
+    function renderRankingStatus(ranking) {
+      const message = rankingMessage(ranking);
+      const setup = document.querySelector("#ranking-status");
+      const brief = document.querySelector("#brief-ranking");
+      if (setup) setup.textContent = message;
+      if (brief) {
+        brief.textContent = message;
+        brief.hidden = !ranking || ranking.state === "unavailable";
+      }
+    }
+
+    function rowVisible(row, section) {
+      if (reviewFilter && (row.review_state || "new") !== reviewFilter) return false;
+      if (section === "facts" && typeFilter && (row.finding_type || "") !== typeFilter) return false;
+      return true;
+    }
+
+    function renderBriefFilters(rows, section) {
+      const wrap = document.querySelector("#analysis-filters");
+      const bar = document.querySelector("#brief-filters");
+      const typeRow = document.querySelector("#brief-types");
+      const typeButtons = document.querySelector("#brief-type-buttons");
+      if (!bar || !wrap) return;
+      bar.replaceChildren();
+      if (typeButtons) typeButtons.replaceChildren();
+      if (!rows.length) {
+        wrap.hidden = true;
+        if (typeRow) typeRow.hidden = true;
+        return;
+      }
+      wrap.hidden = false;
+      const reviews = [
+        ["", "All"],
+        ["new", "Still to review"],
+        ["kept", "Kept"],
+        ["set_aside", "Set aside"],
+      ];
+      for (const [value, label] of reviews) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", reviewFilter === value ? "true" : "false");
+        button.addEventListener("click", () => {
+          reviewFilter = value;
+          loadBrief().catch((error) => setBanner(error.message, "error"));
+        });
+        bar.append(button);
+      }
+      if (!typeRow || !typeButtons || section !== "facts") {
+        if (typeRow) typeRow.hidden = true;
+        return;
+      }
+      const present = new Set(rows.map((row) => row.finding_type).filter((type) => type && type !== "fact"));
+      if (!present.size) {
+        typeRow.hidden = true;
+        return;
+      }
+      typeRow.hidden = false;
+      const types = [["", "All types"], ["fact", "Facts"], ["date", "Dates"], ["event", "Events"], ["person", "People"], ["statement", "Statements"]];
+      for (const [value, label] of types) {
+        if (value && !present.has(value) && value !== "fact") continue;
+        if (value === "fact" && !rows.some((row) => row.finding_type === "fact")) continue;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", typeFilter === value ? "true" : "false");
+        button.addEventListener("click", () => {
+          typeFilter = value;
+          loadBrief().catch((error) => setBanner(error.message, "error"));
+        });
+        typeButtons.append(button);
+      }
+    }
+
+    function typePhrase(type) {
+      if (type === "date") return "Date";
+      if (type === "event") return "Event";
+      if (type === "person") return "Person";
+      if (type === "statement") return "Statement";
+      return "";
+    }
+
+    function statusPhrase(status) {
+      if (status === "documented") return "Documented";
+      if (status === "inference") return "Interpretation";
+      if (status === "uncertainty") return "Uncertain";
+      return "Not verified";
+    }
+
+    function sourceLine(row) {
+      const passage = (row.passages || [])[0];
+      if (passage) {
+        const name = passage.source || row.source || "Source";
+        return passage.page == null ? name + " · page not verified" : name + ", p. " + passage.page;
+      }
+      if (row.source) return row.source + " · page not verified";
+      return "No verified page";
+    }
+
+    function renderReviewGroup(list, data, groupId, title, rows) {
+      const head = document.createElement("h3");
+      head.className = "review-head";
+      const count = document.createElement("span");
+      count.textContent = rows.length === 1 ? "1 finding" : rows.length + " findings";
+      head.append(document.createTextNode(title), count);
+      list.append(head);
+      for (const row of rows) appendFinding(list, data, row);
+    }
+
+    function appendFinding(list, data, row) {
+      const open = row.id === openedFindingId;
+      const block = document.createElement("article");
+      block.className = "finding-block";
+      block.dataset.review = row.review_state || "new";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "brief-row";
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      if (row.when) {
+        const when = document.createElement("span");
+        when.className = "brief-source";
+        when.textContent = row.when;
+        button.append(when);
+      }
+      const sentence = document.createElement("span");
+      sentence.className = "brief-sentence";
+      sentence.textContent = row.event || row.sentence || "";
+      const status = document.createElement("span");
+      status.className = "status " + briefStatusClass(row.status);
+      const kind = typePhrase(row.finding_type);
+      status.textContent = kind ? kind + " · " + statusPhrase(row.status) : statusPhrase(row.status);
+      const source = document.createElement("span");
+      source.className = "brief-source";
+      source.textContent = sourceLine(row);
+      button.append(sentence, status, source);
+      if (row.explanation) {
+        const why = document.createElement("span");
+        why.className = "finding-why";
+        why.textContent = row.explanation;
+        button.append(why);
+      }
+      button.addEventListener("click", () => {
+        openedFindingId = open ? "" : row.id;
+        renderBrief(data);
+      });
+      const tools = document.createElement("div");
+      tools.className = "finding-tools";
+      for (const [value, label] of [["kept", "Keep"], ["set_aside", "Set aside"], ["new", "Mark new"]]) {
+        if (value === "new" && (row.review_state || "new") === "new") continue;
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "ghost";
+        action.textContent = label;
+        action.setAttribute("aria-pressed", (row.review_state || "new") === value ? "true" : "false");
+        action.addEventListener("click", () => {
+          setReview(row.id, value).catch((error) => setBanner(error.message, "error"));
+        });
+        tools.append(action);
+      }
+      block.append(button, tools);
+      if (open) block.append(findingDetail(row));
+      list.append(block);
+    }
+
+    function findingDetail(row) {
+      const panel = document.createElement("div");
+      panel.className = "passage";
+      const sides = row.sides || [];
+      if (sides.length) {
+        sides.forEach((side) => {
+          const claim = document.createElement("p");
+          claim.textContent = side.claim || "Side";
+          panel.append(claim);
+          const passages = side.passages || [];
+          if (!passages.length) {
+            const note = document.createElement("p");
+            note.className = "hint";
+            note.textContent = "No verified page";
+            panel.append(note);
+            return;
+          }
+          passages.forEach((item, index) => panel.append(citationButton(row.id, item, index)));
+        });
+        return panel;
+      }
+      const passages = row.passages || [];
+      if (!passages.length) {
+        const note = document.createElement("p");
+        note.className = "hint";
+        note.textContent = "No verified passage.";
+        panel.append(note);
+        return panel;
+      }
+      passages.forEach((item, index) => panel.append(citationButton(row.id, item, index)));
+      return panel;
+    }
+
+    function citationButton(findingId, item, index) {
+      const choose = document.createElement("button");
+      choose.type = "button";
+      choose.className = "citation";
+      if (item.source) {
+        const name = document.createElement("p");
+        name.className = "hint";
+        name.textContent = item.source;
+        choose.append(name);
+      }
+      const quote = document.createElement("blockquote");
+      quote.textContent = item.passage || "";
+      choose.append(quote);
+      choose.addEventListener("click", () => openCitation(findingId, item, index));
+      return choose;
+    }
+
+    async function setReview(findingId, state) {
+      const selected = currentCase();
+      if (!selected) return;
+      await api("/api/cases/" + selected.id + "/findings/" + encodeURIComponent(findingId) + "/review", {
+        method: "POST",
+        body: JSON.stringify({ state: state }),
+      });
+      await loadBrief();
+    }
+
+    function renderBriefNotices(data) {
+      const issues = document.querySelector("#brief-issues");
+      issues.replaceChildren();
+      const issueItems = (data && data.issues) || [];
+      issues.hidden = issueItems.length === 0;
+      for (const text of issueItems) {
+        const note = document.createElement("p");
+        note.className = "brief-issue";
+        note.textContent = text;
+        issues.append(note);
+      }
+      const notes = document.querySelector("#brief-notes");
+      notes.replaceChildren();
+      const noteItems = (data && data.notes) || [];
+      notes.hidden = noteItems.length === 0;
+      if (!noteItems.length) return;
+      const label = document.createElement("p");
+      label.className = "section-label";
+      label.textContent = "Notes";
+      notes.append(label);
+      for (const text of noteItems) {
+        const note = document.createElement("p");
+        note.className = "brief-note";
+        note.textContent = text;
+        notes.append(note);
+      }
+    }
+
+    async function loadBrief() {
+      const selected = currentCase();
+      if (!selected) {
+        renderBrief({ section: "facts", sections: [], rows: [] });
+        return;
+      }
+      const section = hashState().section || "facts";
+      const data = await api("/api/cases/" + selected.id + "/brief?section=" + encodeURIComponent(section));
+      caseSummary = data;
+      renderOverview();
+      renderBrief(data);
+    }
+
+    function passageMarks(text, passage) {
+      const needle = (passage || "").trim();
+      if (!needle || !text) return [];
+      const marks = [];
+      let start = 0;
+      while (start <= text.length) {
+        const index = text.indexOf(needle, start);
+        if (index < 0) break;
+        marks.push([index, index + needle.length]);
+        start = index + needle.length;
+      }
+      return marks;
+    }
+
+    function fillHighlighted(container, text, passage) {
+      container.replaceChildren();
+      const value = text || "";
+      const marks = passageMarks(value, passage);
+      if (!value) {
+        container.textContent = "No extracted text.";
+        return;
+      }
+      if (!marks.length) {
+        container.textContent = value;
+        return;
+      }
+      let cursor = 0;
+      for (const span of marks) {
+        if (span[0] > cursor) container.append(document.createTextNode(value.slice(cursor, span[0])));
+        const mark = document.createElement("mark");
+        mark.textContent = value.slice(span[0], span[1]);
+        container.append(mark);
+        cursor = span[1];
+      }
+      if (cursor < value.length) container.append(document.createTextNode(value.slice(cursor)));
+    }
+
+    function openCitation(findingId, item, index) {
+      const state = hashState();
+      if (!state.caseId || !item.document_id) return;
+      openedFindingId = findingId;
+      const page = item.page == null ? "none" : String(item.page);
+      location.hash = "#case-" + state.caseId + "/brief/" + (state.section || "facts") + "/" + findingId + "/read/" + item.document_id + "/" + page + "/" + index;
+    }
+
+    async function readerQuote(state) {
+      if (state.messageId) {
+        const selected = currentCase();
+        if (!selected) return "";
+        const data = await api("/api/cases/" + selected.id + "/ask");
+        const message = (data.messages || []).find((item) => item.id === state.messageId);
+        const citations = (message && message.citations) || [];
+        let item = state.passageIndex == null ? null : citations[state.passageIndex];
+        if (!item || item.document_id !== state.fileId) {
+          item = citations.find((citation) => citation.document_id === state.fileId) || null;
+        }
+        return item ? (item.passage || "") : "";
+      }
+      if (state.fromEvidence) {
+        const selected = currentCase();
+        if (!selected || !state.findingId) return "";
+        const data = await api("/api/cases/" + selected.id + "/evidence");
+        const link = (data.links || []).find((item) => item.id === state.findingId);
+        const citations = (link && link.citations) || [];
+        const item = state.passageIndex == null ? null : citations[state.passageIndex];
+        if (!item || item.document_id !== state.fileId || !item.verified) return "";
+        return item.passage || "";
+      }
+      if (!state.findingId) return "";
+      const selected = currentCase();
+      if (!selected) return "";
+      const data = await api("/api/cases/" + selected.id + "/brief?section=" + encodeURIComponent(state.section || "facts"));
+      const row = (data.rows || []).find((item) => item.id === state.findingId);
+      const passages = (row && row.passages) || [];
+      let item = state.passageIndex == null ? null : passages[state.passageIndex];
+      if (!item || item.document_id !== state.fileId) {
+        item = passages.find((passage) => {
+          if (passage.document_id !== state.fileId) return false;
+          return state.page == null ? passage.page == null : passage.page === state.page;
+        }) || null;
+      }
+      return item ? (item.passage || "") : "";
+    }
+
+    async function loadReader() {
+      const state = hashState();
+      const panel = document.querySelector("#reader");
+      if (!showingReader(state) || !currentCase()) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const toggle = document.querySelector("#reader-text-switch");
+      const textBox = document.querySelector("#reader-text");
+      const image = document.querySelector("#reader-page-image");
+      const empty = document.querySelector("#reader-empty");
+      toggle.checked = false;
+      textBox.hidden = true;
+      textBox.replaceChildren();
+      image.hidden = true;
+      image.removeAttribute("src");
+      empty.hidden = true;
+      const showText = () => {
+        toggle.checked = true;
+        textBox.hidden = false;
+        empty.hidden = true;
+      };
+      let pageQuery = "";
+      if (state.page) pageQuery = "?page=" + state.page;
+      else if (state.view === "read" && !state.findingId) {
+        const file = files.find((item) => item.id === state.fileId);
+        if (file && file.file_type === "pdf") pageQuery = "?page=1";
+      }
+      const data = await api("/api/files/" + state.fileId + "/source" + pageQuery);
+      const quote = await readerQuote(state);
+      document.querySelector("#reader-title").textContent = data.name || "";
+      const pageLine = document.querySelector("#reader-page");
+      if (data.file_type === "pdf" && data.page) {
+        pageLine.textContent = data.page_count ? "Page " + data.page + " of " + data.page_count : "Page " + data.page;
+        empty.hidden = true;
+        image.alt = (data.name || "Page") + ", page " + data.page;
+        image.onload = () => {
+          image.hidden = false;
+          empty.hidden = true;
+        };
+        image.onerror = () => {
+          image.hidden = true;
+          empty.hidden = false;
+          empty.textContent = "This page could not be shown.";
+        };
+        image.src = "/api/files/" + data.id + "/page?page=" + data.page;
+      } else {
+        pageLine.textContent = data.file_type ? data.file_type.toUpperCase() : "";
+        image.hidden = true;
+        empty.hidden = true;
+        showText();
+      }
+      fillHighlighted(textBox, data.text || "", quote);
+      if (state.fromEvidence && quote) showText();
+      toggle.onchange = () => {
+        textBox.hidden = !toggle.checked;
+      };
+      if (state.view === "ask") panel.scrollIntoView({ block: "nearest" });
+    }
+
+    function renderAsk(data) {
+      const state = hashState();
+      const list = document.querySelector("#ask-thread");
+      const messages = (data && data.messages) || [];
+      list.replaceChildren();
+      document.querySelector("#ask-empty").hidden = messages.length > 0;
+      for (const message of messages) {
+        const block = document.createElement("article");
+        block.className = "ask-message";
+        block.dataset.role = message.role || "assistant";
+        const who = document.createElement("p");
+        who.className = "hint";
+        who.textContent = message.role === "user" ? "You" : "From this case";
+        const body = document.createElement("p");
+        body.className = "ask-body";
+        body.textContent = message.content || "";
+        block.append(who, body);
+        (message.citations || []).forEach((item, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "ghost";
+          const pageBit = item.page == null ? "" : ", p. " + item.page;
+          button.textContent = "Open " + (item.source || item.label || "source") + pageBit;
+          const open = state.view === "ask" && state.messageId === message.id && state.passageIndex === index;
+          button.setAttribute("aria-pressed", open ? "true" : "false");
+          button.addEventListener("click", () => openAnswerCitation(message.id, item, index));
+          block.append(button);
+        });
+        if (message.role !== "user" && !(message.citations || []).length) {
+          const missing = document.createElement("p");
+          missing.className = "hint";
+          missing.textContent = "No verified page in the documents was cited for this answer.";
+          block.append(missing);
+        }
+        for (const issue of message.issues || []) {
+          const note = document.createElement("p");
+          note.className = "hint";
+          note.textContent = issue;
+          block.append(note);
+        }
+        list.append(block);
+      }
+      const select = document.querySelector("#ask-model");
+      const previous = select.value;
+      select.replaceChildren();
+      for (const model of (data && data.models) || []) {
+        const option = document.createElement("option");
+        option.value = model;
+        option.textContent = model;
+        if (model === previous || (!previous && model === data.default_model)) option.selected = true;
+        select.append(option);
+      }
+      const hasModel = ((data && data.models) || []).length > 0;
+      document.querySelector("#ask-model-label").hidden = !hasModel;
+      const note = document.querySelector("#ask-note");
+      const send = document.querySelector("#ask-send");
+      const askingNow = activeRun && activeRun.kind === "ask" && activeRun.caseId === (currentCase() && currentCase().id);
+      if (askingNow) {
+        note.textContent = "";
+        send.disabled = true;
+      } else if (data && !data.connected) {
+        note.textContent = data.message || "The local model is unavailable.";
+        send.disabled = true;
+      } else if (!hasModel) {
+        note.textContent = "No local model is installed.";
+        send.disabled = true;
+      } else if (data && !data.ready) {
+        note.textContent = "No extracted documents to ask about.";
+        send.disabled = true;
+      } else {
+        note.textContent = "";
+        send.disabled = false;
+      }
+      document.querySelector("#ask-clear").hidden = messages.length === 0;
+    }
+
+    function openAnswerCitation(messageId, item, index) {
+      const state = hashState();
+      if (!state.caseId || !item.document_id) return;
+      const page = item.page == null ? "none" : String(item.page);
+      location.hash = "#case-" + state.caseId + "/ask/read/" + item.document_id + "/" + page + "/" + messageId + "/" + index;
+    }
+
+    async function loadAsk() {
+      const selected = currentCase();
+      if (!selected) {
+        renderAsk({ messages: [], models: [], connected: false, ready: false });
+        return;
+      }
+      const data = await api("/api/cases/" + selected.id + "/ask");
+      renderAsk(data);
+    }
+
+    document.querySelector("#ask-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const selected = currentCase();
+      if (!selected) return;
+      const button = document.querySelector("#ask-send");
+      const question = document.querySelector("#ask-question").value;
+      button.disabled = true;
+      button.textContent = "Working";
+      setBanner("");
+      const startedAt = Date.now() / 1000;
+      activeRun = {
+        caseId: selected.id,
+        kind: "ask",
+        placeholder: {
+          running: true,
+          label: "Answer",
+          phase: "starting",
+          index: 1,
+          total: 1,
+          percent: 2,
+          started_at: startedAt,
+        },
+      };
+      renderActivity("ask", activeRun.placeholder);
+      watchActivity(selected.id, "ask");
+      let saved = false;
+      try {
+        await api("/api/cases/" + selected.id + "/ask", {
+          method: "POST",
+          body: JSON.stringify({
+            question: question,
+            model: document.querySelector("#ask-model").value,
+          }),
+        });
+        document.querySelector("#ask-question").value = "";
+        saved = true;
+      } catch (error) {
+        setBanner(error.message, "error");
+      } finally {
+        stopActivityWatch();
+        button.disabled = false;
+        button.textContent = "Ask";
+      }
+      if (saved) {
+        await loadAsk();
+        const last = document.querySelector("#ask-thread").lastElementChild;
+        if (last) last.scrollIntoView({ block: "nearest" });
+      } else {
+        button.disabled = false;
+      }
+    });
+
+    document.querySelector("#ask-clear").addEventListener("click", async () => {
+      const selected = currentCase();
+      if (!selected) return;
+      if (!window.confirm("Clear this conversation?")) return;
+      setBanner("");
+      try {
+        await api("/api/cases/" + selected.id + "/ask", { method: "DELETE" });
+        const state = hashState();
+        if (state.view === "ask" && state.fileId) {
+          location.hash = "#case-" + selected.id + "/ask";
+        } else {
+          await loadAsk();
+        }
+      } catch (error) {
+        setBanner(error.message, "error");
+      }
+    });
+
+    function showSection(sectionId) {
+      const state = hashState();
+      if (!state.caseId) return;
+      if (sectionId !== "facts") typeFilter = "";
+      const next = caseHash(state.caseId, "brief", sectionId);
+      if (location.hash === next) return;
+      openedFindingId = "";
+      location.hash = next;
+    }
+
+    document.querySelector("#show-library").addEventListener("click", () => openLibrary());
+    document.querySelector("#back-library").addEventListener("click", () => openLibrary());
+    document.querySelector("#case-search").addEventListener("input", () => renderCases());
+
+    document.querySelector("#show-files").addEventListener("click", () => {
+      const state = hashState();
+      if (!state.caseId) return;
+      const next = caseHash(state.caseId, "files");
+      if (location.hash === next) return;
+      location.hash = next;
+    });
+    document.querySelector("#show-ask").addEventListener("click", () => {
+      const state = hashState();
+      if (!state.caseId) return;
+      const next = caseHash(state.caseId, "ask");
+      if (location.hash === next) return;
+      location.hash = next;
+    });
+    document.querySelector("#show-brief").addEventListener("click", () => {
+      const state = hashState();
+      if (!state.caseId) return;
+      const next = caseHash(state.caseId, "brief", state.section || "facts");
+      if (location.hash === next) return;
+      openedFindingId = "";
+      location.hash = next;
+    });
+
+    function closeAnalyze() {
+      if (activeRun && activeRun.kind === "analyze") return;
+      const result = document.querySelector("#analyze-result");
+      result.hidden = true;
+      result.textContent = "";
+      const button = document.querySelector("#analyze-run");
+      button.disabled = false;
+      button.textContent = "Run analysis";
+    }
+
+    function activityDetail(data) {
+      if (data.phase === "checking") return "Checking the answer against the documents";
+      if (data.phase === "saving") return data.label || "Saving";
+      if (data.phase === "starting") return "Preparing the documents";
+      return "The local model is writing";
+    }
+
+    function formatElapsed(startedAt) {
+      const seconds = Math.max(0, Math.floor(Date.now() / 1000 - Number(startedAt || 0)));
+      const minutes = Math.floor(seconds / 60);
+      const rest = seconds % 60;
+      return minutes + ":" + String(rest).padStart(2, "0");
+    }
+
+    function renderActivity(kind, data) {
+      const root = document.querySelector("#" + kind + "-progress");
+      const label = document.querySelector("#" + kind + "-progress-label");
+      const detail = document.querySelector("#" + kind + "-progress-detail");
+      const track = document.querySelector("#" + kind + "-progress-track");
+      const fill = document.querySelector("#" + kind + "-progress-fill");
+      if (!root || !data || !data.running) {
+        if (root) root.hidden = true;
+        return;
+      }
+      root.hidden = false;
+      const total = Number(data.total) || 1;
+      const index = Number(data.index) || 1;
+      const parts = Number(data.parts) || 0;
+      const part = Number(data.part) || 0;
+      let partText = "";
+      if (parts > 1 && part > 0) partText = " · part " + part + " of " + parts;
+      else if (parts > 1 && part === 0 && data.phase !== "starting" && data.phase !== "saving") {
+        partText = " · across all parts";
+      }
+      const step = total > 1 ? " · " + index + " of " + total : "";
+      const text = (data.label || "Working") + partText + step + " · " + formatElapsed(data.started_at);
+      const signature = text + "|" + (data.phase || "");
+      if (root.dataset.signature !== signature) {
+        root.dataset.signature = signature;
+        label.textContent = text;
+        detail.textContent = activityDetail(data);
+      }
+      const raw = Number(data.percent) || 0;
+      const percent = raw >= 100 ? 100 : Math.max(8, Math.min(99, raw));
+      fill.style.width = percent + "%";
+      track.setAttribute("aria-valuenow", String(percent));
+      track.setAttribute("aria-valuetext", text);
+      const button = document.querySelector(kind === "analyze" ? "#analyze-run" : "#ask-send");
+      if (button) button.textContent = total > 1 ? index + " of " + total : "Working";
+    }
+
+    function hideActivity(kind) {
+      const root = document.querySelector("#" + kind + "-progress");
+      if (!root) return;
+      root.hidden = true;
+      root.dataset.signature = "";
+      const label = document.querySelector("#" + kind + "-progress-label");
+      const detail = document.querySelector("#" + kind + "-progress-detail");
+      const fill = document.querySelector("#" + kind + "-progress-fill");
+      const track = document.querySelector("#" + kind + "-progress-track");
+      if (label) label.textContent = "";
+      if (detail) detail.textContent = "";
+      if (fill) fill.style.width = "0%";
+      if (track) {
+        track.setAttribute("aria-valuenow", "0");
+        track.setAttribute("aria-valuetext", "");
+      }
+    }
+
+    function stopActivityWatch() {
+      if (activityTimer) {
+        clearInterval(activityTimer);
+        activityTimer = null;
+      }
+      activeRun = null;
+      hideActivity("analyze");
+      hideActivity("ask");
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function waitForAnalysis(caseId) {
+      let sawRunning = false;
+      for (;;) {
+        if (!activeRun || activeRun.caseId !== caseId || activeRun.kind !== "analyze") return null;
+        let data = null;
+        try {
+          data = await api("/api/cases/" + caseId + "/activity");
+        } catch (_error) {
+          await sleep(1000);
+          continue;
+        }
+        if (!activeRun || activeRun.caseId !== caseId) return null;
+        if (data.running) {
+          sawRunning = true;
+          renderActivity("analyze", data);
+          await sleep(500);
+          continue;
+        }
+        if (sawRunning || data.outcome) return data.outcome || null;
+        await sleep(300);
+      }
+    }
+
+    async function showAnalysisOutcome(caseId, outcome) {
+      if (!outcome) return;
+      if (outcome.organized) {
+        if (outcome.error) setBanner(outcome.error, "error");
+        else if (outcome.issues && outcome.issues.length) setBanner(outcome.issues.join(" "), "error");
+        else setBanner("Ranking complete.", "ok");
+        const state = hashState();
+        if (state.caseId === caseId && (state.view === "brief" || state.findingId)) await loadBrief();
+        return;
+      }
+      renderIncluded(outcome.included || []);
+      const resultLine = document.querySelector("#analyze-result");
+      const names = (outcome.included || []).join(", ");
+      let text = names ? "Included: " + names + "." : "No files were included.";
+      if (Number(outcome.parts) > 1) text += " Read in " + outcome.parts + " parts.";
+      if (outcome.issues && outcome.issues.length) text += " " + outcome.issues.join(" ");
+      text += " Ranking was not run.";
+      resultLine.textContent = text;
+      resultLine.hidden = false;
+      if (outcome.error) {
+        setBanner(outcome.error, "error");
+      } else {
+        setBanner("Analysis saved. Ranking was not run.", "ok");
+      }
+      const state = hashState();
+      if (state.caseId === caseId && (state.view === "brief" || state.findingId)) {
+        await loadBrief();
+      }
+    }
+
+    async function followAnalysis(caseId) {
+      if (!caseId || (activeRun && activeRun.kind === "analyze")) return;
+      const token = ++analysisFollowToken;
+      let data;
+      try {
+        data = await api("/api/cases/" + caseId + "/activity");
+      } catch (_error) {
+        return;
+      }
+      if (token !== analysisFollowToken) return;
+      if (activeRun && activeRun.kind === "analyze") return;
+      if (!data.running || data.kind !== "analysis") return;
+      activeRun = { caseId: caseId, kind: "analyze", placeholder: data };
+      const button = document.querySelector("#analyze-run");
+      const organizeButton = document.querySelector("#organize-run");
+      button.disabled = true;
+      organizeButton.disabled = true;
+      watchActivity(caseId, "analyze");
+      try {
+        const outcome = await waitForAnalysis(caseId);
+        await showAnalysisOutcome(caseId, outcome);
+      } finally {
+        stopActivityWatch();
+        button.disabled = false;
+        button.textContent = "Run analysis";
+        organizeButton.disabled = false;
+      }
+    }
+
+    function watchActivity(caseId, kind) {
+      if (activityTimer) clearInterval(activityTimer);
+      let sawRunning = false;
+      const poll = async () => {
+        if (!activeRun || activeRun.caseId !== caseId || activeRun.kind !== kind) return;
+        try {
+          const data = await api("/api/cases/" + caseId + "/activity");
+          if (!activeRun || activeRun.caseId !== caseId) return;
+          if (data.running) {
+            sawRunning = true;
+            renderActivity(kind, data);
+          } else if (!sawRunning) {
+            renderActivity(kind, activeRun.placeholder);
+          }
+        } catch (_error) {
+          if (activeRun && activeRun.placeholder) renderActivity(kind, activeRun.placeholder);
+        }
+      };
+      poll();
+      activityTimer = setInterval(poll, 500);
+    }
+
+    function renderIncluded(names) {
+      const list = document.querySelector("#analyze-files");
+      const label = document.querySelector("#analyze-included-label");
+      list.replaceChildren();
+      const items = names || [];
+      label.hidden = items.length === 0;
+      list.hidden = items.length === 0;
+      for (const name of items) {
+        const item = document.createElement("li");
+        item.textContent = name;
+        list.append(item);
+      }
+    }
+
+    async function openAnalyze() {
+      const selected = currentCase();
+      if (!selected) return;
+      const panel = document.querySelector("#analyze");
+      panel.hidden = false;
+      const runningHere = activeRun && activeRun.kind === "analyze" && activeRun.caseId === selected.id;
+      if (runningHere) {
+        document.querySelector("#analyze-run").disabled = true;
+        return;
+      }
+      const note = document.querySelector("#analyze-note");
+      note.textContent = "";
+      const resultLine = document.querySelector("#analyze-result");
+      resultLine.hidden = true;
+      resultLine.textContent = "";
+      const data = await api("/api/cases/" + selected.id + "/analyze");
+      const select = document.querySelector("#analyze-model");
+      select.replaceChildren();
+      for (const model of data.models || []) {
+        const option = document.createElement("option");
+        option.value = model;
+        option.textContent = model;
+        if (model === data.default_model) option.selected = true;
+        select.append(option);
+      }
+      const hasModel = (data.models || []).length > 0;
+      document.querySelector("#analyze-model-label").hidden = !hasModel;
+      const included = data.included || [];
+      renderIncluded(included);
+      const run = document.querySelector("#analyze-run");
+      if (!data.connected) {
+        note.textContent = data.message || "The local model is unavailable.";
+        run.disabled = true;
+      } else if (!hasModel) {
+        note.textContent = "No local model is installed.";
+        run.disabled = true;
+      } else if (!included.length) {
+        note.textContent = "No extracted documents to analyze.";
+        run.disabled = true;
+      } else {
+        note.textContent = "";
+        run.disabled = false;
+      }
+    }
+
+    document.querySelector("#show-evidence").addEventListener("click", () => {
+      const state = hashState();
+      if (!state.caseId) return;
+      const fileId = state.fileId || selectedFileId;
+      const next = fileId
+        ? "#case-" + state.caseId + "/read/" + fileId
+        : "#case-" + state.caseId + "/evidence";
+      if (location.hash === next) return;
+      location.hash = next;
+    });
+    document.querySelector("#case-switch").addEventListener("change", () => {
+      const id = Number(document.querySelector("#case-switch").value);
+      if (!id) return;
+      selectedFileId = "";
+      openedFindingId = "";
+      const next = "#case-" + id;
+      if (location.hash === next) return;
+      location.hash = next;
+    });
+    document.querySelector("#analyze-close").addEventListener("click", () => {
+      closeAnalyze();
+    });
+    document.querySelector("#analyze-run").addEventListener("click", async () => {
+      const selected = currentCase();
+      if (!selected) return;
+      const button = document.querySelector("#analyze-run");
+      const model = document.querySelector("#analyze-model").value;
+      analysisFollowToken += 1;
+      button.disabled = true;
+      document.querySelector("#organize-run").disabled = true;
+      button.textContent = "1 of 4";
+      setBanner("");
+      const startedAt = Date.now() / 1000;
+      activeRun = {
+        caseId: selected.id,
+        kind: "analyze",
+        placeholder: {
+          running: true,
+          label: "Starting",
+          phase: "starting",
+          index: 1,
+          total: 4,
+          percent: 1,
+          started_at: startedAt,
+        },
+      };
+      renderActivity("analyze", activeRun.placeholder);
+      watchActivity(selected.id, "analyze");
+      try {
+        const started = await api("/api/cases/" + selected.id + "/analyze", {
+          method: "POST",
+          body: JSON.stringify({ model }),
+        });
+        renderIncluded(started.included || []);
+        const outcome = await waitForAnalysis(selected.id);
+        await showAnalysisOutcome(selected.id, outcome);
+      } catch (error) {
+        setBanner(error.message, "error");
+      } finally {
+        stopActivityWatch();
+        button.disabled = false;
+        button.textContent = "Run analysis";
+        document.querySelector("#organize-run").disabled = false;
+      }
+    });
+
+    document.querySelector("#organize-run").addEventListener("click", async () => {
+      const selected = currentCase();
+      if (!selected) return;
+      const button = document.querySelector("#organize-run");
+      const runButton = document.querySelector("#analyze-run");
+      const model = document.querySelector("#analyze-model").value;
+      analysisFollowToken += 1;
+      button.disabled = true;
+      runButton.disabled = true;
+      setBanner("");
+      const startedAt = Date.now() / 1000;
+      activeRun = {
+        caseId: selected.id,
+        kind: "analyze",
+        placeholder: {
+          running: true,
+          label: "Rank key facts",
+          phase: "starting",
+          index: 1,
+          total: 3,
+          percent: 1,
+          started_at: startedAt,
+        },
+      };
+      renderActivity("analyze", activeRun.placeholder);
+      watchActivity(selected.id, "analyze");
+      try {
+        await api("/api/cases/" + selected.id + "/organize", {
+          method: "POST",
+          body: JSON.stringify({ model }),
+        });
+        const outcome = await waitForAnalysis(selected.id);
+        await showAnalysisOutcome(selected.id, outcome);
+      } catch (error) {
+        setBanner(error.message, "error");
+      } finally {
+        stopActivityWatch();
+        button.disabled = false;
+        runButton.disabled = false;
+      }
+    });
+
+    document.querySelector("#new-case").addEventListener("click", () => {
+      showNewCase = true;
+      showRename = false;
+      document.querySelector("#rename-form").hidden = true;
+      document.querySelector("#case-form").hidden = false;
+      if (location.hash) {
+        location.hash = "";
+        return;
+      }
+      applyView();
+      document.querySelector("#case-name-input").focus();
+    });
+    document.querySelector("#cancel-case").addEventListener("click", () => {
+      showNewCase = false;
+      document.querySelector("#case-form").hidden = true;
+      applyView();
+    });
+    document.querySelector("#case-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = document.querySelector("#case-name-input").value;
+      const description = document.querySelector("#case-notes-input").value;
+      setBanner("");
+      try {
+        const result = await api("/api/cases", {
+          method: "POST",
+          body: JSON.stringify({ name, description }),
+        });
+        document.querySelector("#case-name-input").value = "";
+        document.querySelector("#case-notes-input").value = "";
+        showNewCase = false;
+        queueBanner("Case created.", "ok");
+        const next = "#case-" + result.case.id;
+        if (location.hash === next) {
+          await loadCases();
+        } else {
+          location.hash = next;
+        }
+      } catch (error) {
+        setBanner(error.message, "error");
+      }
+    });
+
+    document.querySelector("#rename").addEventListener("click", () => startRename(caseForManage()));
+    document.querySelector("#cancel-rename").addEventListener("click", () => {
+      showRename = false;
+      managedCaseId = null;
+      document.querySelector("#rename-form").hidden = true;
+    });
+    document.querySelector("#rename-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const selected = caseForManage();
+      if (!selected) return;
+      setBanner("");
+      try {
+        await api("/api/cases/" + selected.id, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: document.querySelector("#rename-name").value,
+            description: document.querySelector("#rename-notes").value,
+          }),
+        });
+        queueBanner("Case renamed.", "ok");
+        showRename = false;
+        managedCaseId = null;
+        await loadCases();
+      } catch (error) {
+        setBanner(error.message, "error");
+      }
+    });
+
+    document.querySelector("#delete-case").addEventListener("click", () => deleteManagedCase(caseForManage()));
+
+    document.querySelector("#file-input").addEventListener("change", async () => {
+      const input = document.querySelector("#file-input");
+      const selected = currentCase();
+      const chosen = Array.from(input.files || []);
+      input.value = "";
+      if (!selected || chosen.length === 0) return;
+      input.disabled = true;
+      const messages = [];
+      let failed = false;
+      try {
+        for (const file of chosen) {
+          const body = new FormData();
+          body.append("file", file, file.name);
+          try {
+            const result = await api("/api/cases/" + selected.id + "/files", { method: "POST", body });
+            messages.push(result.notice || ("Imported " + file.name + "."));
+          } catch (error) {
+            failed = true;
+            messages.push(file.name + ": " + error.message);
+          }
+        }
+        await loadFiles();
+        setBanner(messages.join(" "), failed ? "error" : "ok");
+      } finally {
+        input.disabled = false;
+      }
+    });
+
+    document.querySelector("#read-file").addEventListener("click", () => {
+      if (selectedFileId) openFile(selectedFileId);
+    });
+
+    document.querySelector("#delete-file").addEventListener("click", async () => {
+      const selected = files.find((file) => file.id === selectedFileId);
+      if (!selected) return;
+      if (!window.confirm("Delete the file " + selected.name + " from this case?")) return;
+      setBanner("");
+      try {
+        await api("/api/files/" + selected.id, { method: "DELETE" });
+        selectedFileId = "";
+        await loadFiles();
+        setBanner("File deleted.", "ok");
+      } catch (error) {
+        setBanner(error.message, "error");
+      }
+    });
+
+    document.querySelector("#reader-close").addEventListener("click", () => {
+      const state = hashState();
+      if (!state.caseId) return;
+      if (state.view === "ask") {
+        location.hash = "#case-" + state.caseId + "/ask";
+        return;
+      }
+      if (state.fromEvidence && state.findingId) {
+        location.hash = "#case-" + state.caseId + "/evidence/" + state.findingId;
+        return;
+      }
+      if (returnToEvidence) {
+        returnToEvidence = false;
+        location.hash = "#case-" + state.caseId + "/evidence";
+        return;
+      }
+      if (state.findingId) {
+        openedFindingId = state.findingId;
+        location.hash = "#case-" + state.caseId + "/brief/" + (state.section || "facts") + "/" + state.findingId;
+      } else {
+        location.hash = "#case-" + state.caseId;
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      if (hashState().view !== "read") returnToEvidence = false;
+      if (!pendingBanner) setBanner("");
+      loadCases().catch((error) => setBanner(error.message, "error"));
+    });
+
+    loadCases().catch((error) => setBanner(error.message, "error"));
+  </script>
+</body>
+</html>

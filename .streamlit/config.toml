@@ -5,3 +5,11 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#e0c48a"
+backgroundColor = "#0e0f0c"
+secondaryBackgroundColor = "#22241d"
+textColor = "#fafaf7"
+font = "sans serif"

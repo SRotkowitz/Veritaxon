@@ -1,0 +1,17 @@
+{
+  "name": "veritaxon-desktop",
+  "productName": "Veritaxon",
+  "version": "0.1.0",
+  "description": "Local Electron shell for Veritaxon",
+  "main": "main.js",
+  "private": true,
+  "author": "Veritaxon",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

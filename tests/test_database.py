@@ -102,9 +102,10 @@ def test_schema_migrates_from_version_one(tmp_path: Path) -> None:
     database = Database(database_path)
     database.initialize()
 
-    assert database.get_schema_version() == 5
+    assert database.get_schema_version() == 6
     with database.connect() as connection:
         assert connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='documents'").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='workspace_findings'").fetchone()[0] == 1
         columns = {
             str(row["name"])
             for row in connection.execute("PRAGMA table_info(extracted_text)").fetchall()

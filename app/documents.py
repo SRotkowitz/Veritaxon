@@ -122,6 +122,15 @@ class DocumentService:
             raise DocumentStorageError("Document storage root is a symbolic link")
         return root.resolve()
 
+    def case_vault_path(self, case_id: int) -> Path:
+        """Absolute path to the isolated document vault for a case."""
+        return (self.documents_dir.absolute() / f"case-{case_id}").resolve()
+
+    def ensure_case_vault(self, case_id: int) -> Path:
+        """Create the per-case document vault if missing. Safe to call repeatedly."""
+        case_dir, _pending = self._prepare_case_dir(case_id)
+        return case_dir
+
     def _prepare_case_dir(self, case_id: int) -> tuple[Path, Path]:
         root = self._prepare_root()
         case_dir = root / f"case-{case_id}"
@@ -323,6 +332,16 @@ class DocumentService:
             except Exception:
                 pass
             return DeleteCaseResult(False, deleted_file_count, len(documents))
+
+        # Remove the empty per-case vault directory when possible.
+        try:
+            case_dir = (root / f"case-{case_id}").resolve()
+            if case_dir.is_relative_to(root) and case_dir.is_dir() and not case_dir.is_symlink():
+                remaining = list(case_dir.iterdir())
+                if not remaining:
+                    case_dir.rmdir()
+        except OSError:
+            pass
 
         return DeleteCaseResult(True, deleted_file_count, 0)
 

@@ -222,6 +222,21 @@ def test_duplicate_across_cases_is_allowed(tmp_path: Path) -> None:
     document_b = service.upload(case_b.id, "renamed.txt", b"Same")
 
     assert document_a.storage_location != document_b.storage_location
+    assert f"case-{case_a.id}" in document_a.storage_location
+    assert f"case-{case_b.id}" in document_b.storage_location
+
+
+def test_ensure_case_vault_creates_isolated_directory(tmp_path: Path) -> None:
+    database, service = create_service(tmp_path)
+    case = database.create_case("Vault Case", "Synthetic")
+
+    vault = service.ensure_case_vault(case.id)
+
+    assert vault.is_dir()
+    assert vault.name == f"case-{case.id}"
+    assert vault == service.case_vault_path(case.id)
+    # Second call is idempotent
+    assert service.ensure_case_vault(case.id) == vault
 
 
 def test_delete_document_removes_file_and_metadata(tmp_path: Path) -> None:

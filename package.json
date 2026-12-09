@@ -1,0 +1,10 @@
+{
+  "name": "veritaxon",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local Veritaxon legal intelligence desk",
+  "scripts": {
+    "desktop": "npm --prefix desktop start",
+    "desktop:install": "npm --prefix desktop install"
+  }
+}
